@@ -64,7 +64,7 @@ export async function loadICS(url) {
 /**
  * Convention pour Google Agenda :
  *  - titre de l'événement : « Conduite - Léa Martin » , « Code en salle », « Examen - Hugo B. », « Fermeture »
- *  - description (facultative), une info par ligne : « email: lea@exemple.fr », « moniteur: David », « note: … »
+ *  - description (facultative), une info par ligne : « email: lea@exemple.fr », « moniteur: Mohamed », « note: … »
  */
 export function parseICS(text) {
   const unfolded = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "");

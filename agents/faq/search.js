@@ -16,11 +16,15 @@ const stem = (w) => w.replace(/(ements|ement|ations|ation|ages|age|es|s|x)$/, ""
 export function sections(md) {
   const out = [];
   let current = null;
+  let section = ""; // titre de la section de niveau 2 en cours
   for (const line of md.split("\n")) {
-    const h = line.match(/^#{2,3}\s+(.*)/);
+    const h = line.match(/^(#{2,3})\s+(.*)/);
     if (h) {
       if (current) out.push(current);
-      current = { titre: h[1].replace(/^\d+\.\s*/, ""), lignes: [] };
+      const titre = h[2].replace(/^\d+\.\s*/, "");
+      if (h[1].length === 2) section = titre;
+      // Une rubrique « ### » garde le titre de sa section : « Bureau » sous « Horaires ».
+      current = { titre, parent: h[1].length === 3 ? section : "", lignes: [] };
     } else if (current && line.trim() && !line.startsWith(">")) current.lignes.push(line);
   }
   if (current) out.push(current);
@@ -32,7 +36,8 @@ export function fallbackAnswer(question, md) {
   const q = tokens(question);
   let best = null, bestScore = 0;
   for (const s of sections(md)) {
-    const titre = tokens(s.titre);
+    if (!s.lignes.length) continue; // un titre seul n'est pas une réponse
+    const titre = tokens(`${s.parent} ${s.titre}`);
     const corps = tokens(s.lignes.join(" "));
     let score = 0;
     for (const w of q) {

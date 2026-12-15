@@ -1,7 +1,7 @@
 // Berline de prestige modélisée par le code (aucun fichier 3D externe).
 // La carrosserie est une surface « tendue » sur ~300 coupes transversales, calculées à
 // partir de quelques profils : ligne de toit, ligne de caisse, bas de caisse, vue de dessus.
-// Peinture deux tons : cuivre métallisé en bas, noir brillant en haut.
+// Peinture deux tons : rouge métallisé (rouge de la marque) en bas, noir brillant en haut.
 import * as THREE from "three";
 
 // --- Dimensions (mètres) ----------------------------------------------------
@@ -309,7 +309,7 @@ function makeWheel(mats) {
 // --- Assemblage ---------------------------------------------------------------
 export function makeCar() {
   const group = new THREE.Group();
-  const paint = new THREE.MeshPhysicalMaterial({ color: 0xc66a28, metalness: 0.72, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: 0xb8000c, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.04 });
   const black = new THREE.MeshPhysicalMaterial({ color: 0x010101, metalness: 0, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a1016, metalness: 0.9, roughness: 0.02, envMapIntensity: 1.25 });
   const trim = new THREE.MeshPhysicalMaterial({ color: 0x050506, metalness: 0.2, roughness: 0.22, clearcoat: 0.8 });

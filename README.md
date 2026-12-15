@@ -1,7 +1,8 @@
 # Auto-École Autonome : nouveau site et agents IA
 
-Nouveau site de l'Auto-École Autonome (Villefranche-sur-Saône), qui reprend tout le contenu de l'ancien site
-www.autoecoleautonome.fr, et trois agents IA (Claude) qui automatisent une partie du travail de l'agence.
+Nouveau site de l'Auto-École Autonome (Villefranche-sur-Saône), à jour du site officiel https://autoecoleautonome.com/
+(version de décembre 2026), aux couleurs de la marque (rouge #e30613 et noir), et trois agents IA (Claude) qui
+automatisent une partie du travail de l'agence.
 
 | | Ce que ça fait | Quand |
 |---|---|---|
@@ -12,19 +13,25 @@ www.autoecoleautonome.fr, et trois agents IA (Claude) qui automatisent une parti
 ## Le site
 
 - **Style** inspiré des pages produit Apple et de Spotify : grande typographie (Inter / Inter Tight), fonds noirs et gris
-  clair, cartes très arrondies, navigation en verre dépoli, boutons pilule, rouge de la voiture-école en couleur d'accent.
-- **Animation 3D** (Three.js) : une grande berline deux tons, noir brillant et cuivre, modélisée entièrement par le code
+  clair, cartes très arrondies, navigation en verre dépoli, boutons pilule. **Tout est en rouge et noir**, les couleurs
+  du logo (`public/images/marque/`, logo rouge en version claire et sombre) : aucune autre couleur d'accent.
+- **Animation 3D** (Three.js) : une grande berline deux tons, noir brillant et rouge de la marque, modélisée entièrement par le code
   (`src/js/car.js`), avec l'enseigne « AUTO-ÉCOLE » sur le toit. Elle tourne dans un studio photo virtuel (boîtes à lumière,
   reflets sur la peinture, reflet au sol) ; le défilement de la page pilote la rotation et la caméra.
-- **Slides dynamiques** : rangée de formations en cartes colorées (façon Spotify), grille « bento » (façon Apple),
-  parcours en onglets, avis en bandeau défilant sur deux rangées, galerie photos. Glisser à la souris ou au doigt, flèches, clavier.
+- **Slides dynamiques** : rangée des sept formations en cartes (façon Spotify), bandeau des chiffres clés, grille « bento »
+  (façon Apple), parcours en onglets, avis en bandeau défilant sur deux rangées, galerie photos. Glisser à la souris ou au doigt, flèches, clavier.
+- **Mon parcours en 4 questions** (accueil) : âge, boîte, code, accompagnateur → le forfait conseillé et son calendrier de
+  paiement, avec la même logique que le site officiel (`src/js/simulateur.js`, testé sur les 24 combinaisons).
 - **Panneau du jour** : un panneau en 3D qu'on peut faire tourner, avec une question de code (11 panneaux).
 - **Photos** : déposez vos images dans `public/images/site/` avec les noms indiqués dans
-  `public/images/site/LISEZMOI.md` ; elles s'affichent automatiquement (portraits de l'équipe, voiture, salle de code).
-- **Pages** : accueil, formations, code, financement (CPF, 1 €/jour), inscription, examen, planning, avis (84 avis du livre d'or),
-  label qualité (13 documents PDF), contact (carte, formulaire), mentions légales, page 404.
+  `public/images/site/LISEZMOI.md` ; elles s'affichent automatiquement (portraits de l'équipe, flotte, parking, salle de code).
+- **Pages** : accueil, permis & tarifs (sept formations, prix, échéanciers, aides), code, financements (huit aides avec filtre,
+  CPF en détail), inscription, planning, avis (89 avis du livre d'or), label & documents (douze documents officiels en rouge
+  dans `public/documents/`, sept critères, handicap, réclamations), contact (carte, formulaire, Belleville), mentions légales
+  et conditions, page 404.
+- La pré-inscription se fait sur le formulaire du site officiel (https://autoecoleautonome.com/pre-inscription.html).
 - Accessible (clavier, lecteurs d'écran, animations réduites si demandé), adapté au mobile, référencement local (JSON-LD),
-  redirections des anciennes adresses (`netlify.toml`).
+  redirections des adresses du site officiel (`netlify.toml`).
 
 Aperçu en local :
 
@@ -135,16 +142,16 @@ Dans `.claude/skills/`, chargés automatiquement quand vous ouvrez ce dépôt av
 Exemples de demandes à Claude Code : « fais la compta d'octobre avec ce relevé », « prépare le planning de la semaine »,
 « l'agence sera fermée le 24 décembre, mets le site à jour », « réponds aux mails des élèves ».
 
-## À vérifier avant la mise en ligne
+## À vérifier (différences relevées sur le site officiel, décembre 2026)
 
-- **Horaires du bureau** : l'ancien site affichait trois versions différentes. J'ai retenu celle du document officiel
-  « Modalités d'organisation 2025 » (mardi 15h–19h, mercredi à vendredi 14h–19h). À confirmer.
-- **SIRET** : l'ancien site affiche « 841914195000148 » (15 chiffres, un de trop). Seul le SIREN 841 914 195 est publié.
-- **Tarifs** : absents de l'ancien site ; le site et le Copilote indiquent « sur devis ».
-- **Photos** : seules les photos propres à l'auto-école ont été reprises (agence, voiture, salle de code, affiches).
-  Les images génériques du prestataire ORATA, protégées par ses droits, n'ont pas été copiées. Des photos de l'équipe
-  remplaceraient avantageusement les initiales.
-- **Mentions légales** : indiquer l'hébergeur définitif.
+- **AAC manuelle** : l'accueil du site officiel indique 300 € + 550 € au code + 550 € à la 10e heure + 100 € + 100 €
+  (total juste : 1 600 €) ; les pages Permis et Financements indiquent « 600 € au code puis toutes les 10 h ». Ce site reprend 550 / 550.
+- **Code en ligne** : 130 séries sur le site, 150 dans le document « Modalités d'organisation ».
+- **Âge d'inscription au permis B** : 16 ans sur la page Inscription, 17 ans sur la page Permis (examen pratique dès 17 ans partout).
+- **Équipe** : la page Label et la page Réseaux du site officiel citent encore Philippe et David (« quatre enseignants »).
+- **Photo de Soyifidine** : absente du site officiel ; son initiale s'affiche en attendant (`equipe-soyifidine.jpg`).
+- **Documents officiels** : quelques mentions « à préciser » ont été complétées avec les informations du site lui-même
+  (référent handicap, e-mail de contact, dates du label) ; le document conduite accompagnée parle encore d'examen à 17 ans et demi.
 
 ## Développement
 

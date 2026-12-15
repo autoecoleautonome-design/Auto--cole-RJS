@@ -30,7 +30,7 @@ test("diff : suppression + ajout du même élève = déplacement", () => {
 test("parseICS lit un agenda Google", () => {
   const ics = [
     "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:abc@google.com", "DTSTART:20261110T070000Z", "DTEND:20261110T075500Z",
-    "SUMMARY:Conduite - Léa Martin", "DESCRIPTION:email: lea@exemple.fr\\nmoniteur: David", "END:VEVENT",
+    "SUMMARY:Conduite - Léa Martin", "DESCRIPTION:email: lea@exemple.fr\\nmoniteur: Mohamed", "END:VEVENT",
     "BEGIN:VEVENT", "UID:def", "DTSTART;VALUE=DATE:20261111", "SUMMARY:Fermeture", "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");
   const [a, b] = parseICS(ics);
@@ -39,7 +39,7 @@ test("parseICS lit un agenda Google", () => {
   assert.equal(a.type, "conduite");
   assert.equal(a.eleve, "Léa Martin");
   assert.equal(a.email, "lea@exemple.fr");
-  assert.equal(a.moniteur, "David");
+  assert.equal(a.moniteur, "Mohamed");
   assert.equal(b.type, "fermeture");
 });
 

@@ -43,7 +43,7 @@ const RULES = [
   [/urssaf|retraite|humanis|malakoff|ag2r|prevoyance|klesia/, "charges_sociales"],
   [/dgfip.*tva|tva\b.*(impots|dgfip)|impots\.gouv.*tva/, "tva_reglee"],
   [/dgfip|impots|cfe|taxe/, "impots_taxes"],
-  [/salaire|paie |virement.*(philippe|david|bernadette|toufik|soraya)/, "salaires"],
+  [/salaire|paie |virement.*(toufik|soraya|mohamed|malorie|bernadette|marie|soyifidine|igor)/, "salaires"],
   [/total ?energies|esso|shell|bp |avia|carburant|intermarche.*station|leclerc.*station|station/, "carburant"],
   [/edf|engie|veolia|eau du|electricite|gaz/, "energie"],
   [/loyer|sci |foncia|nexity|immobili/, "loyer"],

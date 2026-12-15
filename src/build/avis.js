@@ -16,7 +16,7 @@ export function renderAvisList() {
       (a) => `<article class="avis-card reveal">
   <div class="avis-stars" aria-label="5 étoiles sur 5">★★★★★</div>
   <p>${esc(a.texte).replace(/\n/g, "<br>")}</p>
-  <footer><strong>${esc(a.auteur)}</strong><time datetime="${a.date}">${fmt(a.date)}</time></footer>
+  <footer><strong>${esc(a.auteur)}</strong><time datetime="${a.date}">${fmt(a.date)}${a.source === "google" ? " · avis Google" : ""}</time></footer>
 </article>`,
     )
     .join("\n");

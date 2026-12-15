@@ -17,60 +17,36 @@
   [headers.values]
     Cache-Control = "public, max-age=300"
 
-# Redirections des adresses de l'ancien site
+# Redirections des adresses du site officiel (autoecoleautonome.com) vers les pages de ce site
 [[redirects]]
-  from = "/permis-b-voiture.html"
-  to = "/formations.html#permis-b"
-  status = 301
-[[redirects]]
-  from = "/permis-aac-voiture.html"
-  to = "/formations.html#aac"
-  status = 301
-[[redirects]]
-  from = "/conduite-supervisee.html"
-  to = "/formations.html#cs"
-  status = 301
-[[redirects]]
-  from = "/les-permis.html"
+  from = "/permis.html"
   to = "/formations.html"
   status = 301
 [[redirects]]
-  from = "/post-permis.html"
-  to = "/formations.html#post-permis"
+  from = "/financements.html"
+  to = "/financement.html"
   status = 301
 [[redirects]]
-  from = "/code-en-ligne.html"
-  to = "/code.html"
+  from = "/cpf.html"
+  to = "/financement.html#cpf-detail"
   status = 301
 [[redirects]]
-  from = "/cpf-financement-permis.html"
-  to = "/financement.html#cpf"
-  status = 301
-[[redirects]]
-  from = "/permis-a-un-euro-par-jour.html"
-  to = "/financement.html#un-euro"
-  status = 301
-[[redirects]]
-  from = "/documents-a-fournir.html"
-  to = "/inscription.html"
-  status = 301
-[[redirects]]
-  from = "/label-qualite.html"
+  from = "/label.html"
   to = "/qualite.html"
-  status = 301
-[[redirects]]
-  from = "/galerie-photos.html"
-  to = "/formations.html"
   status = 301
 [[redirects]]
   from = "/livre-d-or.html"
   to = "/avis.html"
   status = 301
 [[redirects]]
-  from = "/resultat-permis-de-conduire.html"
-  to = "/examen.html"
+  from = "/mentions.html"
+  to = "/mentions-legales.html"
   status = 301
 [[redirects]]
-  from = "/nos-coordonnees.html"
-  to = "/contact.html"
+  from = "/reseaux.html"
+  to = "/avis.html"
+  status = 301
+[[redirects]]
+  from = "/examen.html"
+  to = "/formations.html"
   status = 301

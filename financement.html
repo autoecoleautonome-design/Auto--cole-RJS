@@ -2,95 +2,205 @@
 <html lang="fr">
   <head>
     <!-- @include head -->
-    <title>Financer son permis : CPF, permis à 1 € par jour | Auto-École Autonome</title>
-    <meta name="description" content="Auto-école certifiée Qualiopi : financez votre permis B avec votre CPF (Mon Compte Formation) ou avec le prêt à taux zéro du permis à 1 € par jour." />
+    <title>Financer son permis : CPF, permis à 1 €/jour, aides | Auto-École Autonome, Villefranche</title>
+    <meta name="description" content="Huit façons de ne pas payer d'un coup : permis à 1 € par jour, CPF, France Travail, Mission locale, Conseil départemental, bourse au permis, Région Auvergne-Rhône-Alpes, Pass'Région. Forfaits payables par étapes." />
   </head>
   <body>
     <!-- @include header -->
     <main id="contenu">
       <section class="page-hero">
         <div class="container">
-          <p class="breadcrumb"><a href="/">Accueil</a> / Financement</p>
-          <div class="panneau"><h1>Financer votre permis</h1><p>CPF, permis à 1 € par jour et aides complémentaires</p></div>
-          <p class="lead">Nos forfaits se paient déjà par étapes. En plus, huit aides publiques peuvent s'appliquer à une auto-école labellisée. Venez avec les justificatifs : Soraya monte le dossier avec vous.</p>
+          <p class="breadcrumb"><a href="/">Accueil</a> / Financements</p>
+          <div class="panneau"><h1>Huit façons de ne pas payer d'un coup.</h1><p>Les financements du permis</p></div>
+          <p class="lead">Nos forfaits sont déjà échelonnés. En plus, plusieurs aides publiques s'appliquent à une auto-école labellisée. Filtrez selon votre situation, venez avec les justificatifs&nbsp;: Soraya monte le dossier avec vous.</p>
         </div>
       </section>
 
-      <section class="section" id="cpf">
-        <div class="container split">
-          <div>
-            <h2>Avec votre CPF</h2>
-            <p class="lead">Notre auto-école est certifiée Qualiopi : le permis B peut être payé avec les droits de votre Compte Personnel de Formation.</p>
-            <p>Le dispositif est ouvert aux salariés (CDD, CDI, intérim, temps partiel, saisonniers, intermittents), aux demandeurs d'emploi, aux apprentis de plus de 15 ans et aux travailleurs indépendants.</p>
-            <h3>Les conditions</h3>
-            <ul>
-              <li>Le permis doit favoriser l'accès à l'emploi, le maintien dans l'emploi ou un projet professionnel.</li>
-              <li>Votre permis ne doit pas être suspendu, ni faire l'objet d'une interdiction de solliciter un permis.</li>
-              <li>La formation doit être faite dans une auto-école certifiée Qualiopi et référencée : c'est notre cas.</li>
-            </ul>
+      <section class="section" aria-labelledby="dispositifs-title">
+        <div class="container" data-filtres>
+          <div class="section__head"><h2 id="dispositifs-title">Les dispositifs</h2></div>
+          <div class="filtres" role="group" aria-label="Je suis…">
+            <span class="filtres__label">Je suis…</span>
+            <button type="button" data-filtre="tout" aria-pressed="true">Tout voir</button>
+            <button type="button" data-filtre="jeune" aria-pressed="false">Élève de 15 à 25 ans</button>
+            <button type="button" data-filtre="emploi" aria-pressed="false">En recherche d'emploi ou en insertion</button>
+            <button type="button" data-filtre="actif" aria-pressed="false">Salarié ou indépendant</button>
           </div>
-          <div class="fiche">
-            <h3>Les démarches</h3>
-            <ol class="stack">
-              <li>Consultez vos droits sur Mon Compte Formation.</li>
-              <li>Demandez-nous un devis : 20 heures minimum en boîte manuelle, 13 heures en boîte automatique.</li>
-              <li>Créez votre dossier de formation sur le site ou l'application.</li>
-            </ol>
-            <p class="mt-2"><a class="btn btn--blue btn--small" href="https://www.moncompteformation.gouv.fr/" rel="noopener" target="_blank">Ouvrir Mon Compte Formation</a></p>
-            <p class="small muted">Droits insuffisants ? L'abondement de France Travail ou la dotation volontaire de votre employeur peuvent compléter, ou vous réglez le reste.</p>
+          <div class="grid grid--3 aides-grille">
+            <article class="info aide" id="permis-1-euro" data-publics="jeune">
+              <p class="aide__tag">15 à 25 ans · <strong>30 €/mois</strong></p>
+              <h3>Permis à 1 € par jour</h3>
+              <p>Prêt à taux zéro mis en place par l'État, réservé aux écoles labellisées. Vous remboursez 30 € par mois, l'État prend les intérêts.</p>
+              <p class="small"><strong>Conditions&nbsp;:</strong> avoir entre 15 et 25 ans, première inscription au permis B, banque partenaire.</p>
+              <p class="small"><a class="link-arrow" href="https://www.securite-routiere.gouv.fr/passer-son-permis-de-conduire/financement-du-permis-de-conduire/permis-1-eu-par-jour" rel="noopener" target="_blank">Sécurité routière</a></p>
+            </article>
+            <article class="info aide" id="cpf" data-publics="emploi actif">
+              <p class="aide__tag">Actifs · <strong>selon vos droits</strong></p>
+              <h3>Compte personnel de formation (CPF)</h3>
+              <p>Vos droits formation peuvent financer le code et le permis B dans une école labellisée.</p>
+              <p class="small"><strong>Conditions&nbsp;:</strong> droits suffisants, demande motivée par un projet professionnel. Un reste à charge peut s'appliquer.</p>
+              <p class="small"><a class="link-arrow" href="#cpf-detail">Tout sur le CPF&nbsp;: conditions, démarches, compléments</a></p>
+            </article>
+            <article class="info aide" id="france-travail" data-publics="emploi">
+              <p class="aide__tag">Demandeurs d'emploi · <strong>sous conditions</strong></p>
+              <h3>France Travail</h3>
+              <p>Aide au permis B quand son absence freine le retour à l'emploi.</p>
+              <p class="small"><strong>Conditions&nbsp;:</strong> être inscrit, demande validée par votre conseiller avant l'inscription en auto-école.</p>
+              <p class="small"><a class="link-arrow" href="https://www.francetravail.fr/" rel="noopener" target="_blank">France Travail</a></p>
+            </article>
+            <article class="info aide" id="mission-locale" data-publics="jeune emploi">
+              <p class="aide__tag">16 à 25 ans · <strong>sous conditions</strong></p>
+              <h3>Mission locale</h3>
+              <p>Accompagnement et aide au permis pour les jeunes en insertion.</p>
+              <p class="small"><strong>Conditions&nbsp;:</strong> être suivi par la Mission locale de Villefranche-sur-Saône.</p>
+              <p class="small"><a class="link-arrow" href="https://www.mlrfb.app/la-mission-locale-cest-quoi" rel="noopener" target="_blank">La mission locale, c'est quoi&nbsp;?</a></p>
+            </article>
+            <article class="info aide" id="departement" data-publics="jeune emploi">
+              <p class="aide__tag">Rhône · <strong>sous conditions</strong></p>
+              <h3>Conseil départemental</h3>
+              <p>Aides à la mobilité selon votre situation sociale ou votre parcours d'insertion.</p>
+              <p class="small"><strong>Conditions&nbsp;:</strong> variables&nbsp;: demandez au département ou à votre travailleur social.</p>
+            </article>
+            <article class="info aide" id="bourse" data-publics="jeune">
+              <p class="aide__tag">Votre commune · <strong>selon la commune</strong></p>
+              <h3>Bourse au permis</h3>
+              <p>Certaines communes financent une partie du permis contre des heures de bénévolat.</p>
+              <p class="small"><strong>Conditions&nbsp;:</strong> habiter une commune qui la propose&nbsp;; renseignez-vous en mairie.</p>
+            </article>
+            <article class="info aide" id="region" data-publics="jeune">
+              <p class="aide__tag">17 à 18 ans · <strong>150 €</strong></p>
+              <h3>Région Auvergne-Rhône-Alpes</h3>
+              <p>Remboursement de 150 € par la Région sur présentation de la facture acquittée de l'auto-école, pour les jeunes de 17 à 18 ans.</p>
+              <p class="small"><strong>Conditions&nbsp;:</strong> avoir entre 17 et 18 ans, être inscrit chez nous, fournir la facture acquittée et déposer la demande sur le site de la Région.</p>
+              <p class="small"><a class="link-arrow" href="https://www.auvergnerhonealpes.fr/aide/financer-ma-formation" rel="noopener" target="_blank">Région AURA</a></p>
+            </article>
+            <article class="info aide" id="pass-region" data-publics="jeune">
+              <p class="aide__tag">Engagement · <strong>jusqu'à 1 000 €</strong></p>
+              <h3>Pass'Région engagement</h3>
+              <p>Contre une mission d'engagement volontaire auprès d'une association partenaire, la Région verse une aide utilisable chez nous.</p>
+              <p class="small"><strong>Conditions&nbsp;:</strong> détenir le Pass'Région et réaliser la mission. Montant à vérifier sur le site de la Région.</p>
+              <p class="small"><a class="link-arrow" href="https://www.auvergnerhonealpes.fr/aide/financer-ma-formation" rel="noopener" target="_blank">Pass'Région</a></p>
+            </article>
           </div>
-        </div>
-      </section>
-
-      <section class="section section--beton" id="un-euro">
-        <div class="container split">
-          <div>
-            <h2>Le permis à 1 € par jour</h2>
-            <p class="lead">Un prêt à taux zéro pour les 15–25 ans : la banque avance l'argent, l'État paie les intérêts.</p>
-            <p>Vous remboursez 30 € par mois dès que la somme est débloquée. Le coût total de la formation ne change pas.</p>
-          </div>
-          <div class="fiche">
-            <h3>Comment faire</h3>
-            <ol class="stack">
-              <li>Nous évaluons le nombre d'heures nécessaires.</li>
-              <li>Nous établissons le devis et le contrat de formation.</li>
-              <li>Vous présentez ce contrat à une banque partenaire, qui étudie votre dossier.</li>
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="container">
-          <div class="section__head"><h2>Les autres aides</h2><p>Selon votre âge et votre situation. On vous dit aussi ce à quoi vous n'avez pas droit, pour ne pas perdre de temps.</p></div>
-          <div class="grid grid--3">
-            <div class="info"><h3>France Travail</h3><p>Aide au permis B quand son absence freine le retour à l'emploi. La demande doit être validée par votre conseiller avant l'inscription.</p></div>
-            <div class="info"><h3>Mission locale, 16–25 ans</h3><p>Accompagnement et aide au permis pour les jeunes suivis par la Mission locale de Villefranche-sur-Saône.</p></div>
-            <div class="info"><h3>Région Auvergne-Rhône-Alpes, 17–18 ans</h3><p><strong>150 € remboursés</strong> sur présentation de la facture acquittée de l'auto-école, demande sur le site de la Région.</p></div>
-            <div class="info"><h3>Pass'Région engagement</h3><p>Jusqu'à 1 000 € contre une mission d'engagement volontaire auprès d'une association partenaire.</p></div>
-            <div class="info"><h3>Conseil départemental du Rhône</h3><p>Aides à la mobilité selon votre situation sociale ou votre parcours d'insertion.</p></div>
-            <div class="info"><h3>Bourse au permis</h3><p>Certaines communes financent une partie du permis contre des heures de bénévolat. Renseignez-vous en mairie.</p></div>
-          </div>
+          <p class="small muted mt-2">Le permis à 1 € et le CPF ne se cumulent pas sur les mêmes heures. Le CPF et France Travail ne financent pas la conduite accompagnée d'un mineur.</p>
         </div>
       </section>
 
       <section class="section section--beton" id="echeanciers">
         <div class="container">
-          <div class="section__head"><h2>Sans aucune aide : par étapes, toujours.</h2><p>Un acompte à l'inscription, un versement au code, puis à chaque bloc d'heures. Ce que vous versez avant de conduire est couvert par notre garantie financière.</p></div>
+          <div class="section__head"><h2>Sans aucune aide&nbsp;: nos forfaits se paient par étapes. Toujours.</h2><p>Un acompte à l'inscription, un versement au code, puis à chaque bloc d'heures. Chaque forfait est détaillé sur la page des tarifs. Ce que vous versez avant de conduire est couvert par notre garantie financière.</p></div>
           <div class="table-wrap">
             <table class="semaine">
               <thead><tr><th>Forfait</th><th>Prix TTC</th><th>Échéancier</th></tr></thead>
               <tbody>
-                <tr><td>Permis B, code + conduite</td><td><strong>1 350 €</strong></td><td>300 € à l'inscription, 525 € au code, 525 € toutes les 10 h</td></tr>
-                <tr><td>Permis B, sans code</td><td><strong>1 200 €</strong></td><td>600 € pour 10 h, 600 € pour les 10 suivantes</td></tr>
-                <tr><td>Boîte auto, code + conduite</td><td><strong>1 070 €</strong></td><td>300 € à l'inscription, 385 € au code, 385 € à la 1re heure</td></tr>
-                <tr><td>Boîte auto, sans code</td><td><strong>900 €</strong></td><td>450 € pour 6 h, 450 € pour les 7 suivantes</td></tr>
-                <tr><td>Conduite accompagnée, manuelle</td><td><strong>1 600 €</strong></td><td>300 €, 600 € au code puis toutes les 10 h, 100 € + 100 € aux RDV pédagogiques</td></tr>
-                <tr><td>Conduite accompagnée, automatique</td><td><strong>1 300 €</strong></td><td>300 €, 400 € au code, 400 € à la 7e heure, 100 € + 100 € aux RDV pédagogiques</td></tr>
+                <tr><td>Permis B, code + conduite</td><td><strong>1 350 €</strong></td><td>300 € · 525 € au code · 525 € toutes les 10 h</td></tr>
+                <tr><td>Permis B, sans code</td><td><strong>1 200 €</strong></td><td>600 € pour 10 h · 600 € pour les 10 suivantes</td></tr>
+                <tr><td>Boîte auto, code + conduite</td><td><strong>1 070 €</strong></td><td>300 € · 385 € au code · 385 € à la 1re heure</td></tr>
+                <tr><td>Boîte auto, sans code</td><td><strong>900 €</strong></td><td>450 € pour 6 h · 450 € pour les 7 suivantes</td></tr>
+                <tr><td>AAC manuelle</td><td><strong>1 600 €</strong></td><td>300 € · 550 € au code · 550 € à la 10e heure · 100 € + 100 € aux RDV pédagogiques</td></tr>
+                <tr><td>AAC automatique</td><td><strong>1 300 €</strong></td><td>300 € · 400 € au code · 400 € à la 7e heure · 100 € + 100 € aux RDV pédagogiques</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="small muted mt-2">Le permis à 1 € par jour et le CPF ne se cumulent pas sur les mêmes heures. Le CPF et France Travail ne financent pas la conduite accompagnée d'un mineur.</p>
+          <p class="mt-2"><a class="link-arrow" href="/formations.html">Le détail des forfaits</a></p>
+        </div>
+      </section>
+
+      <!-- Le CPF en détail -->
+      <section class="section" id="cpf-detail">
+        <div class="container">
+          <div class="section__head">
+            <p class="eyebrow-red">Compte personnel de formation</p>
+            <h2>Le permis, payé avec vos droits formation.</h2>
+            <p>Depuis la loi du 5 septembre 2018, le permis B est une formation éligible au CPF. Si le permis sert votre projet professionnel, vos droits peuvent financer le code et la conduite chez nous, école labellisée.</p>
+            <p><a class="btn btn--red btn--small" href="https://www.moncompteformation.gouv.fr/" rel="noopener" target="_blank">Consulter mes droits</a></p>
+          </div>
+          <div class="grid grid--2">
+            <div class="fiche">
+              <h3>Pour qui&nbsp;? Presque tout le monde a un compte.</h3>
+              <ul class="forfait">
+                <li>Demandeur d'emploi</li>
+                <li>Salarié en CDI ou CDD, temps plein ou partiel</li>
+                <li>Intérimaire, saisonnier, intermittent</li>
+                <li>Apprenti de plus de 15 ans</li>
+                <li>Travailleur indépendant</li>
+              </ul>
+            </div>
+            <div class="fiche">
+              <h3>Trois conditions</h3>
+              <ol class="lignes">
+                <li><span><strong>Un projet professionnel.</strong> Le permis doit favoriser l'accès à l'emploi, le maintien dans l'emploi ou un projet professionnel. Vous le motivez en quelques lignes dans le dossier.</span></li>
+                <li><span><strong>Un permis en règle.</strong> Pas de suspension de permis en cours, ni d'interdiction de solliciter un permis.</span></li>
+                <li><span><strong>Une école référencée.</strong> Déclaration d'activité, référencement par les financeurs et certification Qualiopi. Seules ces écoles apparaissent sur Mon Compte Formation.</span></li>
+              </ol>
+              <p class="small muted">L'Auto-École Autonome remplit les trois&nbsp;: agrément préfectoral E 19 069 0001 0, label qualité de l'État, certification Qualiopi.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--dark">
+        <div class="container">
+          <div class="section__head"><h2>Les démarches&nbsp;: quatre étapes. On fait la deuxième avec vous.</h2></div>
+          <ol class="lignes">
+            <li><span><strong>Activez votre compte</strong> sur moncompteformation.gouv.fr ou l'application, avec votre identité numérique. Vous voyez vos droits en euros. <a href="https://www.moncompteformation.gouv.fr/" rel="noopener" target="_blank">Mon compte</a></span></li>
+            <li><span><strong>Demandez-nous un devis.</strong> Après l'heure d'évaluation, nous chiffrons le nombre d'heures et le coût prévisionnel. C'est ce devis qui entre dans le dossier. <a href="https://autoecoleautonome.com/pre-inscription.html">Pré-inscription</a></span></li>
+            <li><span><strong>Créez le dossier de formation</strong> sur le site ou l'application, en choisissant notre école. Nous validons le dossier de notre côté.</span></li>
+            <li><span><strong>Commencez.</strong> Une fois le dossier accepté, le code et les leçons démarrent. Le paiement se fait entre le CPF et nous, pas d'avance de votre part sur la partie financée.</span></li>
+          </ol>
+          <p class="muted mt-2">Volume minimal légal&nbsp;: 20 h en boîte manuelle, 13 h en boîte automatique. Notre devis part de l'heure d'évaluation, pas d'un forfait standard.</p>
+        </div>
+      </section>
+
+      <section class="section section--beton">
+        <div class="container">
+          <div class="section__head"><h2>Si les droits ne suffisent pas&nbsp;: trois compléments possibles.</h2><p>Le reste à charge se règle aussi en plusieurs fois, selon l'échéancier de votre forfait.</p></div>
+          <div class="grid grid--3">
+            <div class="info"><h3>Abondement France Travail</h3><p>Pour les demandeurs d'emploi, sur demande dans votre dossier CPF.</p></div>
+            <div class="info"><h3>Dotation volontaire de l'employeur</h3><p>Votre employeur peut compléter vos droits si le permis sert le poste.</p></div>
+            <div class="info"><h3>Les autres aides</h3><p>Permis à 1 € par jour, Région, Mission locale, communes.</p></div>
+          </div>
+          <p class="mt-2">L'application Mon Compte Formation&nbsp;: vos droits, votre dossier, dans la poche.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section__head">
+            <h2>Ce que finance le CPF&nbsp;: la formation complète.</h2>
+            <p>Code, conduite, présentation à l'examen. Son contenu suit le référentiel national (REMC) en quatre compétences, détaillé ci-dessous et dans le document <a href="/documents/enjeux-formation.html" target="_blank" rel="noopener">Enjeux de la formation</a>.</p>
+          </div>
+          <div class="competences">
+            <details>
+              <summary><span class="borne">1</span> Maîtriser le maniement du véhicule dans un trafic faible ou nul</summary>
+              <ul><li>Connaître les principaux organes et commandes du véhicule, effectuer les vérifications intérieures et extérieures</li><li>Entrer, s'installer au poste de conduite et en sortir</li><li>Tenir, tourner le volant et maintenir la trajectoire</li><li>Démarrer et s'arrêter</li><li>Doser l'accélération et le freinage à diverses allures</li><li>Utiliser la boîte de vitesses</li><li>Diriger la voiture en avant en ligne droite et en courbe en adaptant allure et trajectoire</li><li>Regarder autour de soi et avertir</li><li>Effectuer une marche arrière et un demi-tour en sécurité</li></ul>
+            </details>
+            <details>
+              <summary><span class="borne">2</span> Appréhender la route et circuler dans des conditions normales</summary>
+              <ul><li>Rechercher la signalisation, les indices utiles et en tenir compte</li><li>Positionner le véhicule sur la chaussée et choisir la voie de direction</li><li>Adapter l'allure aux situations</li><li>Tourner à droite et à gauche en agglomération</li><li>Détecter, identifier et franchir les intersections suivant le régime de priorité</li><li>Franchir les carrefours à sens giratoire et les ronds-points</li><li>S'arrêter et stationner en épi, en bataille et en créneau</li></ul>
+            </details>
+            <details>
+              <summary><span class="borne">3</span> Circuler dans des conditions difficiles et partager la route avec les autres usagers</summary>
+              <ul><li>Évaluer et maintenir les distances de sécurité</li><li>Croiser, dépasser, être dépassé</li><li>Passer les virages et conduire en déclivité</li><li>Connaître les caractéristiques des autres usagers et savoir se comporter à leur égard avec respect et courtoisie</li><li>S'insérer, circuler et sortir d'une voie rapide</li><li>Conduire dans une file de véhicules et dans une circulation dense</li><li>Conduire quand l'adhérence et la visibilité sont réduites</li></ul>
+            </details>
+            <details>
+              <summary><span class="borne">4</span> Pratiquer une conduite autonome, sûre et économique</summary>
+              <ul><li>Suivre un itinéraire de façon autonome</li><li>Préparer et effectuer un voyage longue distance en autonomie</li><li>Connaître les principaux facteurs de risque au volant et les recommandations à appliquer</li><li>Connaître les comportements à adopter en cas d'accident&nbsp;: protéger, alerter, secourir</li><li>Faire l'expérience des aides à la conduite (régulateur, limiteur, ABS, navigation…)</li><li>Avoir des notions sur l'entretien, le dépannage et les situations d'urgence</li><li>Pratiquer l'éco-conduite</li></ul>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-band">
+        <div class="container cta-band__inner">
+          <h2>Vous ne savez pas à quoi vous avez droit&nbsp;?</h2>
+          <div>
+            <p style="color: rgba(255, 255, 255, 0.8); max-width: 44ch">Appelez ou passez aux heures d'ouverture. On regarde ensemble, et on vous dit aussi ce à quoi vous n'avez pas droit, pour ne pas perdre de temps.</p>
+            <div class="hero__cta" style="margin: 1rem 0 0">
+              <a class="btn btn--white" href="tel:+33474623862">04 74 62 38 62</a>
+              <a class="btn btn--ghost" href="https://autoecoleautonome.com/pre-inscription.html">Pré-inscription</a>
+            </div>
+          </div>
         </div>
       </section>
     </main>

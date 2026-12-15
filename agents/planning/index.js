@@ -237,7 +237,7 @@ export function buildStudentEmails({ events, diff, mode, monday, sunday, hadSnap
     }
     lines.push(
       "Rendez-vous au parking privé de l'agence, 248 rue de la République.",
-      "Un empêchement ? Prévenez-nous au moins 48 heures ouvrées à l'avance : 04 74 62 38 62 ou en répondant à ce message.",
+      "Un empêchement ? Prévenez-nous au plus tôt : 04 74 62 38 62 ou en répondant à ce message. Les conditions d'annulation sont celles du règlement intérieur et de votre contrat.",
       "",
       "Bonne route,",
       "L'équipe de l'Auto-École Autonome",

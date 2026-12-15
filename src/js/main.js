@@ -1,6 +1,7 @@
 // Point d'entrée commun à toutes les pages.
 import { initSliders } from "./slider.js";
 import { initCopilote } from "./chat.js";
+import { planningAJour } from "./annonces.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, r = document) => r.querySelector(s);
@@ -75,7 +76,7 @@ if (marquee) {
   import("../../content/avis.json").then(({ default: avis }) => {
     const card = (a) => `<article class="avis-card"><div class="avis-stars" aria-label="5 étoiles sur 5">★★★★★</div>
         <p>${esc(a.texte)}</p><footer><strong>${esc(a.auteur)}</strong>
-        <time datetime="${a.date}">${new Date(a.date).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</time></footer></article>`;
+        <time datetime="${a.date}">${new Date(a.date).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}${a.source === "google" ? " · Google" : ""}</time></footer></article>`;
     const row = (list, reverse) => {
       const html = list.map(card).join("");
       // Contenu doublé pour une boucle sans à-coup ; la copie est masquée aux lecteurs d'écran
@@ -91,6 +92,23 @@ initSliders();
 // Parcours de formation (onglets)
 const parcours = $("[data-parcours]");
 if (parcours) initParcours(parcours);
+
+// Financements : filtre « Je suis… »
+$$("[data-filtres]").forEach((zone) => {
+  const boutons = $$("[data-filtre]", zone);
+  const cartes = $$("[data-publics]", zone);
+  boutons.forEach((b) =>
+    b.addEventListener("click", () => {
+      const f = b.dataset.filtre;
+      boutons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      cartes.forEach((c) => (c.hidden = f !== "tout" && !c.dataset.publics.split(" ").includes(f)));
+    }),
+  );
+});
+
+// « Mon parcours en 4 questions »
+const simulateur = $("[data-simulateur]");
+if (simulateur) import("./simulateur.js").then(({ initSimulateur }) => initSimulateur(simulateur, import.meta.env.BASE_URL));
 
 // Panneau du jour
 const quiz = $("[data-quiz]");
@@ -185,6 +203,10 @@ async function renderAnnonces(root) {
     const res = await fetch(`${import.meta.env.BASE_URL}data/annonces.json`, { cache: "no-cache" });
     if (!res.ok) throw new Error();
     const data = await res.json();
+    if (!planningAJour(data)) {
+      root.innerHTML = `<p>Le planning de cette semaine n'est pas encore publié. En cas de doute sur un horaire : <a href="tel:+33474623862">04 74 62 38 62</a>.</p>`;
+      return;
+    }
     const limit = Number(root.dataset.limit || 99);
     const items = (data.annonces || []).slice(0, limit);
     root.innerHTML = `
@@ -198,7 +220,7 @@ async function renderAnnonces(root) {
     const table = $("[data-semaine]");
     if (table && data.evenements?.length) {
       table.innerHTML = `<div class="table-wrap"><table class="semaine"><thead><tr><th>Jour</th><th>Horaire</th><th>Événement</th><th>Statut</th></tr></thead><tbody>${data.evenements
-        .map((e) => `<tr><td>${esc(e.jour)}</td><td>${esc(e.horaire)}</td><td>${esc(e.titre)}</td><td>${e.statut === "annulé" ? '<span class="cartouche cartouche--red">Annulé</span>' : e.statut === "modifié" ? '<span class="cartouche cartouche--yellow">Modifié</span>' : "Confirmé"}</td></tr>`)
+        .map((e) => `<tr><td>${esc(e.jour)}</td><td>${esc(e.horaire)}</td><td>${esc(e.titre)}</td><td>${e.statut === "annulé" ? '<span class="cartouche cartouche--red">Annulé</span>' : e.statut === "modifié" ? '<span class="cartouche cartouche--modifie">Modifié</span>' : "Confirmé"}</td></tr>`)
         .join("")}</tbody></table></div>`;
     }
   } catch {
