@@ -75,3 +75,93 @@ export function bordPolygone({ cote, largeur, hauteur, base, repos, surface, poi
     : [`${px(largeur)} ${px(hauteur)}`, `${px(largeur)} ${px(0)}`];
   return `polygon(${[...bord, ...coins].join(", ")})`;
 }
+
+/**
+ * Où lancer la secousse (0 … 1 le long du bord) pour qu'elle parte de l'élément `cible` :
+ * à sa hauteur si le bord est à gauche, à son aplomb si le bord est en haut.
+ */
+export function centreSecousse(cote, zone, cible) {
+  const t = cote === "haut"
+    ? (cible.left + cible.width / 2 - zone.left) / zone.width
+    : (cible.top + cible.height / 2 - zone.top) / zone.height;
+  return Math.min(0.92, Math.max(0.08, t));
+}
+
+// --- Affichage ---------------------------------------------------------------
+
+/** Forme du bord au repos : une courbe douce, pas une ligne droite (px autour de la base). */
+const formeRepos = (t) => 15 * Math.sin(2 * Math.PI * (0.1 + 0.9 * t)) + 6 * Math.sin(2 * Math.PI * 2.2 * t + 1.3);
+
+/**
+ * Donne un bord liquide à `zone`. Le style choisit le côté (`--bord: gauche | haut`) et la
+ * place réservée au bord (`--debord`, en px). `gouttes` : conteneur facultatif de petites
+ * gouttes projetées à chaque secousse.
+ */
+export function initBordLiquide(zone, { reducedMotion = false, gouttes = null } = {}) {
+  const surface = creerSurface(24);
+  let cote = "gauche";
+  let base = 0;
+  let raf = 0;
+  let avant = 0;
+
+  const dessiner = () => {
+    const poly = bordPolygone({ cote, largeur: zone.offsetWidth, hauteur: zone.offsetHeight, base, repos: formeRepos, surface });
+    zone.style.webkitClipPath = poly;
+    zone.style.clipPath = poly;
+  };
+  const mesurer = () => {
+    const style = getComputedStyle(zone);
+    cote = style.getPropertyValue("--bord").trim() === "haut" ? "haut" : "gauche";
+    base = parseFloat(style.getPropertyValue("--debord")) || 0;
+    dessiner();
+  };
+  const animer = (maintenant) => {
+    avancer(surface, (maintenant - avant) / 1000);
+    avant = maintenant;
+    dessiner();
+    raf = auRepos(surface) ? 0 : requestAnimationFrame(animer);
+  };
+  const projeter = (centre) => {
+    if (!gouttes) return;
+    const carte = gouttes.getBoundingClientRect();
+    const z = zone.getBoundingClientRect();
+    const hasard = (min, max) => min + Math.random() * (max - min);
+    for (const g of gouttes.children) {
+      // Départ sur le bord, près de la secousse ; envol vers les questions, puis la goutte retombe
+      const le_long = (cote === "haut" ? z.width : z.height) * centre + hasard(-46, 46);
+      const x = cote === "haut" ? z.left - carte.left + le_long : z.left - carte.left + base;
+      const y = cote === "haut" ? z.top - carte.top + base : z.top - carte.top + le_long;
+      const loin = -hasard(26, 84);
+      const cote_a_cote = hasard(-26, 34);
+      g.style.setProperty("--x", `${x}px`);
+      g.style.setProperty("--y", `${y}px`);
+      g.style.setProperty("--dx", `${cote === "haut" ? cote_a_cote : loin}px`);
+      g.style.setProperty("--dy", `${cote === "haut" ? loin : cote_a_cote}px`);
+      g.style.setProperty("--d", `${hasard(5, 12)}px`);
+      g.style.setProperty("--t", `${hasard(0, 0.12)}s`);
+      g.classList.remove("part");
+      void g.offsetWidth; // relance l'animation
+      g.classList.add("part");
+    }
+  };
+
+  new ResizeObserver(mesurer).observe(zone);
+  mesurer();
+
+  return {
+    /** Fait onduler le bord : il avance vers l'extérieur de la zone, puis revient. */
+    secouer(centre = 0.5, force = 700) {
+      if (reducedMotion) return;
+      impulsion(surface, centre, -force);
+      projeter(centre);
+      if (!raf) {
+        avant = performance.now();
+        raf = requestAnimationFrame(animer);
+      }
+    },
+    /** Même chose, en partant de l'élément que la personne vient de modifier. */
+    secouerVers(cible, force) {
+      this.secouer(centreSecousse(cote, zone.getBoundingClientRect(), cible.getBoundingClientRect()), force);
+    },
+  };
+}

@@ -88,13 +88,17 @@ export function renderReco(r, base = "/") {
     </div>`;
 }
 
-export function initSimulateur(root, base = "/") {
+/** `onChange(event)` est appelé après chaque changement de réponse (pour animer la carte). */
+export function initSimulateur(root, base = "/", { onChange } = {}) {
   const form = root.querySelector("[data-simu-form]");
   const out = root.querySelector("[data-simu-reco]");
   const update = () => {
     const d = new FormData(form);
     out.innerHTML = renderReco(recommander({ age: d.get("age"), boite: d.get("boite"), code: d.get("code"), accomp: d.get("accomp") }), base);
   };
-  form.addEventListener("change", update);
+  form.addEventListener("change", (event) => {
+    update();
+    onChange?.(event);
+  });
   update();
 }

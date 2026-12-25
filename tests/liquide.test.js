@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { creerSurface, impulsion, avancer, auRepos, profil, bordPolygone } from "../src/js/liquide.js";
+import { creerSurface, impulsion, avancer, auRepos, profil, bordPolygone, centreSecousse } from "../src/js/liquide.js";
 
 const simuler = (s, secondes, pas = 1 / 60) => {
   for (let t = 0; t < secondes; t += pas) avancer(s, pas);
@@ -107,4 +107,20 @@ test("bordPolygone : forme de repos et déplacement s'additionnent, arrondis à 
     bordPolygone({ cote: "gauche", largeur: 100, hauteur: 100, base: 20, repos: (t) => 10 * t, surface, points: 3 }),
     "polygon(20px 0px, 32.3px 50px, 30px 100px, 100px 100px, 100px 0px)",
   );
+});
+
+test("centreSecousse : à la hauteur de la question modifiée quand le bord est à gauche", () => {
+  const zone = { left: 600, top: 100, width: 500, height: 400 };
+  assert.equal(centreSecousse("gauche", zone, { left: 40, top: 280, width: 300, height: 40 }), 0.5);
+});
+
+test("centreSecousse : à l'aplomb de l'option touchée quand le bord est en haut", () => {
+  const zone = { left: 0, top: 900, width: 300, height: 500 };
+  assert.equal(centreSecousse("haut", zone, { left: 60, top: 700, width: 60, height: 40 }), 0.3);
+});
+
+test("centreSecousse : reste dans le bord, même si la question est plus haut ou plus bas que la zone", () => {
+  const zone = { left: 600, top: 500, width: 500, height: 400 };
+  assert.equal(centreSecousse("gauche", zone, { left: 40, top: 100, width: 300, height: 40 }), 0.08);
+  assert.equal(centreSecousse("gauche", zone, { left: 40, top: 2000, width: 300, height: 40 }), 0.92);
 });

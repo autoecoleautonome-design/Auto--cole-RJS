@@ -81,8 +81,16 @@ $$("[data-filtres]").forEach((zone) => {
 });
 
 // « Mon parcours en 4 questions »
+// La zone rouge a un bord « liquide » qui ondule à chaque réponse, depuis la question modifiée
 const simulateur = $("[data-simulateur]");
-if (simulateur) import("./simulateur.js").then(({ initSimulateur }) => initSimulateur(simulateur, import.meta.env.BASE_URL));
+if (simulateur) {
+  Promise.all([import("./simulateur.js"), import("./liquide.js")]).then(([{ initSimulateur }, { initBordLiquide }]) => {
+    const bord = initBordLiquide($("[data-simu-reco]", simulateur), { reducedMotion: reduced, gouttes: $(".simu__gouttes", simulateur) });
+    initSimulateur(simulateur, import.meta.env.BASE_URL, {
+      onChange: (e) => bord.secouerVers(e.target.closest("label") || e.target),
+    });
+  });
+}
 
 // Panneau du jour
 const quiz = $("[data-quiz]");
