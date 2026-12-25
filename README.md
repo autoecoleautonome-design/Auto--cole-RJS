@@ -15,13 +15,19 @@ automatisent une partie du travail de l'agence.
 - **Style** inspiré des pages produit Apple et de Spotify : grande typographie (Inter / Inter Tight), fonds noirs et gris
   clair, cartes très arrondies, navigation en verre dépoli, boutons pilule. **Tout est en rouge et noir**, les couleurs
   du logo (`public/images/marque/`, logo rouge en version claire et sombre) : aucune autre couleur d'accent.
+- **Haut de l'accueil : une phrase géante traversée par la voiture.** Le titre (« Ton permis. », puis « Une équipe. », puis
+  « Un dossier en ligne. » en faisant défiler) est écrit en très grand, en caractères de signalisation (Barlow Condensed) ;
+  le rouge monte dans le mot clé comme un liquide. La voiture rouge passe **devant** les lettres. Le bouton principal est
+  un panneau routier rond. Mise en page différente écran debout / écran couché (`src/js/hero.js`).
 - **Animation 3D** (Three.js) : une grande berline deux tons, noir brillant et rouge de la marque, modélisée entièrement par le code
-  (`src/js/car.js`), avec l'enseigne « AUTO-ÉCOLE » sur le toit. Elle tourne dans un studio photo virtuel (boîtes à lumière,
-  reflets sur la peinture, reflet au sol) ; le défilement de la page pilote la rotation et la caméra.
+  (`src/js/car.js`), avec l'enseigne « AUTO-ÉCOLE » sur le toit. Elle est rendue « détourée » (fond transparent, reflets de
+  studio sur la peinture) ; le défilement de la page la fait tourner et elle suit un peu la souris (`src/js/hero3d.js`).
+  Une image fixe de la même vue (`public/images/site/hero-voiture.webp`) s'affiche tout de suite et sert de secours.
 - **Slides dynamiques** : rangée des sept formations en cartes (façon Spotify), bandeau des chiffres clés, grille « bento »
   (façon Apple), parcours en onglets, avis en bandeau défilant sur deux rangées, galerie photos. Glisser à la souris ou au doigt, flèches, clavier.
 - **Mon parcours en 4 questions** (accueil) : âge, boîte, code, accompagnateur → le forfait conseillé et son calendrier de
-  paiement, avec la même logique que le site officiel (`src/js/simulateur.js`, testé sur les 24 combinaisons).
+  paiement, avec la même logique que le site officiel (`src/js/simulateur.js`, testé sur les 24 combinaisons). La zone
+  rouge a un **bord liquide** qui ondule vers la question modifiée à chaque réponse (`src/js/liquide.js`, calcul testé).
 - **Panneau du jour** : un panneau en 3D qu'on peut faire tourner, avec une question de code (11 panneaux).
 - **Photos** : déposez vos images dans `public/images/site/` avec les noms indiqués dans
   `public/images/site/LISEZMOI.md` ; elles s'affichent automatiquement (portraits de l'équipe, flotte, parking, salle de code).

@@ -5,9 +5,9 @@ Langue de travail : **français**. Le propriétaire n'est pas développeur : exp
 
 ## Structure
 - `index.html`, `formations.html`, … : pages du site (Vite multi-pages). Les blocs communs sont dans `src/partials/` et inclus via `<!-- @include nom -->`.
-- `src/css/main.css` : design inspiré d'Apple/Spotify (Inter, fonds noir/gris clair, cartes arrondies). **Couleur de la marque : rouge #e30613 (jamais d'orange)**, avec le noir ; logos rouges dans `public/images/marque/`.
+- `src/css/main.css` : design inspiré d'Apple/Spotify (Inter, fonds noir/gris clair, cartes arrondies) ; titre géant de l'accueil en Barlow Condensed (`--font-geant`), la voiture y est placée en « em » du titre. **Couleur de la marque : rouge #e30613 (jamais d'orange)**, avec le noir ; logos rouges dans `public/images/marque/`.
 - `public/images/site/` : photos du site, branchées automatiquement par nom (voir `LISEZMOI.md` du dossier).
-- `src/js/` : `car.js` (berline 3D modélisée par le code : profils, peinture rouge et noire, roues), `hero3d.js` (studio, reflets, caméra pilotée par le défilement), `quiz.js` (panneau 3D), `slider.js`, `chat.js` (widget du Copilote), `simulateur.js` (« Mon parcours en 4 questions »), `annonces.js`.
+- `src/js/` : `car.js` (berline 3D modélisée par le code : profils, peinture rouge et noire, roues), `hero3d.js` (voiture détourée sur fond transparent, rotation au défilement), `hero.js` (haut de l'accueil : phrase géante, trois étapes au défilement), `liquide.js` (bord liquide de la carte « 4 questions » : surface à ressorts testée), `quiz.js` (panneau 3D), `slider.js`, `chat.js` (widget du Copilote), `simulateur.js` (« Mon parcours en 4 questions »), `annonces.js`.
 - `public/documents/` : documents officiels (règlement intérieur, procédés, handicap, réclamations…) repris du site officiel et passés en rouge.
 - `content/connaissances.md` : **source unique de vérité** des informations de l'auto-école (horaires, formations, financement…), à jour du site officiel https://autoecoleautonome.com/. L'agent Copilote répond à partir de ce fichier.
 - `content/avis.json`, `content/quiz.json` : avis du livre d'or, questions du « panneau du jour ».
