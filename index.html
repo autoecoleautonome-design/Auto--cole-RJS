@@ -34,25 +34,41 @@
   <body>
     <!-- @include header -->
     <main id="contenu">
-      <!-- 1. Récit au défilement : la voiture-école en 3D -->
-      <section class="story" data-story aria-labelledby="hero-title">
-        <div class="story__stage">
-          <canvas class="story__canvas" data-hero3d aria-hidden="true"></canvas>
-          <div class="container story__copy" data-story-copy>
-            <p class="eyebrow-red">Auto-école labellisée · Villefranche-sur-Saône</p>
-            <h1 id="hero-title" class="h1--long">Ton permis. Une équipe. Un dossier en ligne.</h1>
-            <p class="lead">Une heure d'évaluation avant tout devis. Puis une fiche de suivi que chaque enseignant coche, quel que soit celui qui vous prend.</p>
-            <div class="hero__cta">
-              <a class="btn btn--red" href="https://autoecoleautonome.com/pre-inscription.html">Pré-inscription</a>
-              <a class="btn btn--ghost" href="#mon-parcours">Mon parcours en 4 questions</a>
+      <!-- 1. Haut de page : la phrase géante, et la voiture-école en 3D qui passe devant les lettres.
+           La phrase affichée suit le défilement (data-etape) ; sans JavaScript, la première reste. -->
+      <section class="hero" data-hero data-etape="0" aria-labelledby="hero-title">
+        <div class="hero__scene">
+          <div class="hero__contenu">
+            <div class="hero__haut">
+              <p class="hero__intro">Auto-école labellisée à Villefranche-sur-Saône</p>
+              <div class="hero__textes">
+                <p data-pour="0">Une heure d'évaluation avant tout devis. Vous repartez avec un parcours écrit et chiffré.</p>
+                <p data-pour="1">Sept enseignants, une seule fiche de suivi, cochée par l'enseignant du jour, quel qu'il soit.</p>
+                <p data-pour="2">Pré-inscription gratuite et sans engagement&nbsp;: la liste des pièces se fait toute seule.</p>
+              </div>
+              <a class="btn btn--ghost btn--small hero__lien-parcours" href="#mon-parcours">Mon parcours en 4 questions</a>
+            </div>
+            <div class="hero__composition">
+              <h1 class="hero__titre" id="hero-title" aria-label="Ton permis. Une équipe. Un dossier en ligne.">
+                <span class="hero__phrase" data-pour="0" aria-hidden="true"><span>Ton</span><span class="hero__accent">permis.</span></span>
+                <span class="hero__phrase hero__phrase--accentuee" data-pour="1" aria-hidden="true"><span>Une</span><span class="hero__accent">équipe.</span></span>
+                <span class="hero__phrase hero__phrase--longue" data-pour="2" aria-hidden="true"><span>Un dossier</span><span class="hero__accent">en ligne.</span></span>
+              </h1>
+              <div class="hero__sujet" aria-hidden="true">
+                <img class="hero__affiche" src="/images/site/hero-voiture.webp" width="1600" height="800" alt="" fetchpriority="high" decoding="async" />
+                <canvas class="hero__canvas" data-hero3d></canvas>
+              </div>
+            </div>
+            <a class="hero__panneau" href="https://autoecoleautonome.com/pre-inscription.html" aria-label="Pré-inscription gratuite"><strong>Pré-<br />inscription</strong><span>gratuite</span></a>
+            <div class="hero__bas">
+              <div class="hero__jalons" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="hero__faits">
+                <p class="hero__fait" data-pour="0"><strong>1 350 €</strong><span>le permis B, code et conduite. <a href="/formations.html">Voir les tarifs</a></span></p>
+                <p class="hero__fait" data-pour="1"><strong>4,9/5</strong><span>sur Google, 190 avis. <a href="/avis.html">Lire les avis</a></span></p>
+                <p class="hero__fait" data-pour="2"><strong>48 h</strong><span>ouvrées pour une réponse de Soraya. <a href="https://autoecoleautonome.com/pre-inscription.html">Me pré-inscrire</a></span></p>
+              </div>
             </div>
           </div>
-          <div class="story__captions" aria-hidden="true">
-            <p class="story__caption" data-at="0.28"><strong>Une heure d'évaluation.</strong><span>Avant tout devis : un parcours écrit et chiffré.</span></p>
-            <p class="story__caption" data-at="0.52"><strong>Parking privé.</strong><span>Chaque leçon commence et finit au calme.</span></p>
-            <p class="story__caption" data-at="0.76"><strong>Garantie financière.</strong><span>Ce que vous payez d'avance est protégé.</span></p>
-          </div>
-          <span class="story__scroll" aria-hidden="true"></span>
         </div>
       </section>
 

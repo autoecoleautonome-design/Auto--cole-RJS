@@ -34,6 +34,8 @@
 
   --font-display: "Inter Tight", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Titre géant de l'accueil : caractères étroits, dans l'esprit des panneaux et plaques de la route */
+  --font-geant: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
 
   --r-xl: 28px;
   --r-lg: 20px;
@@ -148,32 +150,133 @@ li { margin-bottom: 0.35em; }
   .site-nav .btn + .btn { margin: 0.7rem 0 0; }
 }
 
-/* --- Récit au défilement (accueil) -------------------------------------- */
-.story { position: relative; height: 320vh; background: var(--noir); color: #f5f5f7; }
-.story__stage { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; }
-.story__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.story__copy { position: relative; z-index: 2; text-align: center; padding-top: clamp(84px, 13vh, 140px); pointer-events: none; transition: opacity 0.4s, transform 0.4s; }
-.story__copy a, .story__copy button { pointer-events: auto; }
-.story__copy h1 { margin: 0 auto 0.2em; max-width: 14ch; }
-.story__copy h1.h1--long { max-width: 22ch; font-size: clamp(2.6rem, 6.4vw, 5.6rem); }
-.story__copy .lead { color: var(--gris-clair); margin: 0 auto; }
-.story__copy .hero__cta { justify-content: center; }
+/* --- Haut de l'accueil : la phrase géante et la voiture qui passe devant -- */
+/* Trois plans : le titre (1), la voiture détourée (2), les petits textes et boutons (3). */
+.hero { --panneau: clamp(112px, 10.5vw, 150px); position: relative; background: var(--noir); color: #f5f5f7; }
+/* La scène occupe exactement la fenêtre sous le menu (le menu reste collé au-dessus). */
+.hero__scene { position: relative; height: calc(100vh - var(--nav-h)); height: calc(100svh - var(--nav-h)); overflow: hidden; }
+/* Le récit au défilement (trois phrases) n'existe qu'avec JavaScript. */
+html.js .hero { height: 300vh; }
+html.js .hero__scene { position: sticky; top: var(--nav-h); }
+
+.hero__contenu {
+  position: relative; height: 100%; width: min(100% - 2 * var(--gutter), 1560px); margin-inline: auto;
+  display: grid; grid-template-rows: auto 1fr auto; row-gap: clamp(8px, 2svh, 24px);
+  padding-block: clamp(12px, 4svh, 44px) clamp(14px, 3.5svh, 34px);
+}
+.hero__haut { position: relative; z-index: 3; max-width: 31rem; }
+.hero__intro { margin: 0 0 0.45rem; font-weight: 600; color: var(--rouge-vif); }
+.hero__textes { display: grid; }
+.hero__textes p { grid-area: 1 / 1; margin: 0; max-width: none; color: var(--gris-clair); font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; }
+.hero__lien-parcours { margin-top: clamp(0.6rem, 1.6svh, 1.1rem); }
+
+/* Le titre fixe l'échelle : la voiture est placée en « em » du titre, donc elle le suit partout. */
+/* Sa taille : la largeur d'abord, puis la hauteur restante (270 px = textes du haut et du bas). */
+.hero__composition { --titre: min(19vw, (100vh - var(--nav-h) - 270px) / 1.72); --titre: min(19vw, (100svh - var(--nav-h) - 270px) / 1.72); position: relative; align-self: end; font-size: var(--titre); }
+.hero__titre { position: relative; z-index: 1; display: grid; margin: 0; font: 900 1em/0.86 var(--font-geant); letter-spacing: -0.012em; text-transform: uppercase; }
+.hero__phrase { grid-area: 1 / 1; align-self: end; display: grid; }
+.hero__phrase > span { display: block; white-space: nowrap; }
+.hero__phrase--longue { font-size: 0.66em; }
+/* Une capitale accentuée (É) a besoin d'un peu d'air sous la ligne du dessus. */
+.hero__phrase--accentuee { row-gap: 0.13em; }
+
+.hero__sujet { position: absolute; z-index: 2; left: 1.5em; bottom: -0.14em; width: 3.7em; aspect-ratio: 2 / 1; pointer-events: none; animation: hero-arrivee 1s cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: translate 0.7s var(--ease); }
+/* À chaque phrase, la voiture se décale pour ne cacher que la fin du dernier mot. */
+.hero[data-etape="1"] .hero__sujet { translate: 0.2em 0; }
+.hero[data-etape="2"] .hero__sujet { translate: 0.62em 0; }
+.hero__affiche, .hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero__canvas { opacity: 0; transition: opacity 0.45s; }
+.hero__affiche { transition: opacity 0.45s 0.1s; }
+.hero__sujet.is-3d .hero__canvas { opacity: 1; }
+.hero__sujet.is-3d .hero__affiche { opacity: 0; }
+@keyframes hero-arrivee { from { opacity: 0; transform: translateX(-7%); } to { opacity: 1; transform: none; } }
+
+/* Ce qui dépend de l'étape : tout est superposé, seul l'élément de l'étape en cours se voit. */
+.hero [data-pour] { opacity: 0; visibility: hidden; transition: opacity 0.3s, transform 0.45s var(--ease), visibility 0s 0.45s; }
+.hero .hero__phrase { transform: translateY(0.1em); }
+.hero[data-etape="0"] [data-pour="0"], .hero[data-etape="1"] [data-pour="1"], .hero[data-etape="2"] [data-pour="2"] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+/* Le rouge arrive comme un liquide : il monte dans le mot clé (une vague rouge par-dessus le blanc). */
+.hero__accent { color: var(--rouge); padding-block: 0.14em 0.05em; margin-block: -0.14em -0.05em; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .hero__accent {
+    color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 1000' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q50 0 100 30T200 30V1000H0Z' fill='%23e30613'/%3E%3C/svg%3E"), linear-gradient(#f5f5f7, #f5f5f7);
+    background-repeat: repeat-x, no-repeat;
+    background-size: 1.6em 4em, 100% 100%;
+    background-position: 0 -0.4em, 0 0;
+    -webkit-background-clip: text; background-clip: text;
+  }
+  .hero[data-etape="0"] [data-pour="0"] .hero__accent, .hero[data-etape="1"] [data-pour="1"] .hero__accent, .hero[data-etape="2"] [data-pour="2"] .hero__accent {
+    animation: hero-monte 1.7s cubic-bezier(0.5, 0, 0.2, 1) 0.4s both, hero-vague 2.1s linear 0.4s both;
+  }
+}
+@keyframes hero-monte { from { background-position-y: 1.25em, 0; } to { background-position-y: -0.4em, 0; } }
+@keyframes hero-vague { from { background-position-x: 0, 0; } to { background-position-x: -3.2em, 0; } }
+
+/* Le bouton principal : un panneau rond, comme sur la route. */
+.hero__panneau {
+  position: absolute; z-index: 3; right: 0; top: clamp(12px, 4svh, 44px);
+  width: var(--panneau); aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 0.2em; text-align: center;
+  border-radius: 50%; background: #fff; color: var(--encre); font-family: var(--font-geant); line-height: 0.95;
+  box-shadow: inset 0 0 0 calc(var(--panneau) * 0.085) var(--rouge), 0 0 0 3px #fff, 0 16px 36px rgba(0, 0, 0, 0.5);
+  transition: transform 0.25s var(--ease);
+}
+.hero__panneau strong { font-weight: 900; font-size: calc(var(--panneau) * 0.158); }
+.hero__panneau span { font-weight: 700; font-size: calc(var(--panneau) * 0.125); color: var(--rouge); }
+.hero__panneau:hover { text-decoration: none; color: var(--encre); transform: scale(1.06) rotate(-4deg); }
+.hero__panneau:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 50%; }
+
+.hero__bas { position: relative; z-index: 3; display: grid; gap: 0.7rem; justify-items: start; }
+.hero__faits { display: grid; }
+.hero__fait { grid-area: 1 / 1; display: flex; align-items: baseline; gap: 0.75rem; margin: 0; max-width: 27rem; color: var(--gris-clair); font-size: 0.98rem; line-height: 1.4; }
+.hero__fait strong { font: 700 clamp(1.8rem, 2.7vw, 2.5rem)/1 var(--font-geant); color: #f5f5f7; white-space: nowrap; }
+.hero__fait a { color: #f5f5f7; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--rouge-vif); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.hero__fait a:hover { color: var(--rouge-vif); }
+.hero__jalons { display: flex; gap: 6px; }
+.hero__jalons span { width: 30px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); transition: background 0.3s; }
+.hero[data-etape="0"] .hero__jalons span:nth-child(1), .hero[data-etape="1"] .hero__jalons span:nth-child(2), .hero[data-etape="2"] .hero__jalons span:nth-child(3) { background: var(--rouge); }
+html:not(.js) .hero__jalons { display: none; }
+
+/* Écran en hauteur (téléphone, tablette debout) : le panneau rond en haut à droite,
+   la voiture sous le titre (elle mord sur le bas des lettres). */
+@media (orientation: portrait) {
+  .hero { --panneau: clamp(96px, 15vw, 132px); }
+  .hero__intro, .hero__textes { padding-right: calc(var(--panneau) + 10px); }
+  .hero__panneau { top: clamp(12px, 3svh, 28px); }
+  /* 395 px = textes du haut et du bas ; 2.72 = hauteur du titre et de la voiture, en « em ». */
+  .hero__composition { --titre: min(33vw, (100vh - var(--nav-h) - 395px) / 2.72); --titre: min(33vw, (100svh - var(--nav-h) - 395px) / 2.72); align-self: center; padding-bottom: 1em; }
+  .hero__sujet, .hero[data-etape="1"] .hero__sujet { left: calc(50% - 1.95em); bottom: auto; top: 1.3em; width: 3.6em; translate: none; }
+  .hero[data-etape="2"] .hero__sujet { left: calc(50% - 1.95em); bottom: auto; top: 1.3em; width: 3.6em; translate: 0 0.14em; }
+  .hero__fait { flex-direction: column; gap: 0.2rem; }
+  .hero__bas { padding-right: 70px; } /* la place du bouton « Une question ? » */
+}
+/* Petit téléphone : la phrase d'accompagnement s'efface pour laisser la place au titre. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .hero__textes { display: none; }
+  .hero__composition { --titre: min(33vw, (100vh - var(--nav-h) - 325px) / 2.72); --titre: min(33vw, (100svh - var(--nav-h) - 325px) / 2.72); }
+}
+/* Téléphone à l'horizontale : tout tient sur un écran, sans récit au défilement. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .hero { --panneau: 84px; }
+  html.js .hero { height: auto; }
+  html.js .hero__scene { position: relative; top: auto; }
+  .hero__textes, .hero__jalons { display: none; }
+  .hero__contenu { row-gap: 6px; padding-block: 10px 12px; }
+  .hero__panneau { top: 10px; }
+  .hero__lien-parcours { margin-top: 0.3rem; }
+  .hero__composition { --titre: min(19vw, (100vh - var(--nav-h) - 150px) / 1.72); --titre: min(19vw, (100svh - var(--nav-h) - 150px) / 1.72); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js .hero { height: auto; }
+  html.js .hero__scene { position: relative; top: auto; }
+  .hero__sujet, .hero__accent { animation: none !important; }
+  .hero [data-pour], .hero__sujet, .hero__canvas, .hero__affiche, .hero__panneau { transition: none; }
+  .hero__jalons { display: none; }
+}
 .eyebrow-red { color: var(--rouge-vif); font-weight: 600; font-size: clamp(1rem, 1.6vw, 1.3rem); letter-spacing: -0.01em; margin-bottom: 0.6rem; }
 .section__head .eyebrow-red { color: var(--rouge-vif); font-size: clamp(1rem, 1.6vw, 1.3rem); }
 .section:not(.section--dark) .eyebrow-red, .section:not(.section--dark) .section__head .eyebrow-red { color: var(--rouge); }
-.story__captions { position: absolute; z-index: 2; inset: auto 0 clamp(40px, 9vh, 90px); text-align: center; pointer-events: none; }
-.story__caption { position: absolute; inset: auto 0 0; max-width: none; margin: 0; opacity: 0; transform: translateY(20px); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
-.story__caption.is-on { opacity: 1; transform: none; }
-.story__caption strong { display: block; font: 700 clamp(2rem, 5vw, 3.6rem) var(--font-display); letter-spacing: -0.04em; color: #fff; }
-.story__caption span { color: var(--gris-clair); font-size: clamp(1rem, 1.5vw, 1.25rem); }
-.story__scroll { position: absolute; z-index: 2; left: 50%; bottom: 22px; translate: -50% 0; width: 22px; height: 36px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
-.story__scroll::after { content: ""; position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: #fff; animation: scrollcue 1.8s infinite; }
-@keyframes scrollcue { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
-@media (prefers-reduced-motion: reduce) {
-  .story { height: auto; }
-  .story__stage { position: relative; height: 100vh; }
-  .story__captions, .story__scroll { display: none; }
-}
 .hero__cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
 .hero__facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0; margin: 1.6rem 0 0; list-style: none; }
 .hero__facts li { margin: 0; }

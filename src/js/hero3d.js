@@ -1,24 +1,29 @@
-// Scène 3D de l'accueil, façon page produit : la berline tourne sur un plateau de studio ;
-// le défilement de la page pilote la rotation et la caméra. Le modèle est dans car.js.
+// Voiture 3D du haut de l'accueil, « détourée » : rendue sur fond transparent, sans décor,
+// pour passer devant le titre géant. Le défilement de la page la fait tourner. Modèle : car.js.
 import * as THREE from "three";
 import { makeCar } from "./car.js";
 
+const CHAMP = 22; // champ vertical de la caméra, en degrés (longue focale : peu de déformation)
+const RAYON = 2.95; // rayon (m) du cercle au sol qui contient la voiture, marge comprise
+const CIBLE_Y = 0.7; // hauteur visée : laisse de la place sous les roues les plus proches
+
 export function initHero3D(canvas, { reducedMotion = false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x000000);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(studio(), 0.02).texture;
   scene.environmentIntensity = 1;
 
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(CHAMP, 2, 0.1, 200);
+  let distance = 8;
 
-  // Éclairage de studio : une grande douche de lumière et deux contre-jours
+  // Éclairage de studio : une grande douche de lumière et un contre-jour
   const key = new THREE.SpotLight(0xffffff, 260, 34, 0.6, 0.85, 1.6);
   key.position.set(1.5, 10, 4);
   scene.add(key, key.target);
@@ -26,47 +31,39 @@ export function initHero3D(canvas, { reducedMotion = false } = {}) {
   rim.position.set(6, 3, -6);
   scene.add(rim);
 
-  // Voiture + son reflet (copie retournée sous un sol semi-transparent)
+  // Voiture + ombre de contact (l'ombre assombrit ce qui se trouve derrière : les lettres du titre)
   const rig = new THREE.Group();
   const car = makeCar();
-  const reflection = car.group.clone();
-  reflection.scale.y = -1;
-  rig.add(car.group, reflection);
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(3.3, 6.9),
     new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.012;
-  rig.add(shadow);
+  rig.add(car.group, shadow);
   scene.add(rig);
   const spins = [];
   rig.traverse((o) => { if (o.name === "spin") spins.push(o); });
-
-  // Plateau laqué qui se fond dans le noir
-  const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(16, 96),
-    new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.6, metalness: 0.2, transparent: true, opacity: 0.9, alphaMap: radialTexture(), depthWrite: false }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.renderOrder = 1;
-  shadow.renderOrder = 2;
-  scene.add(floor);
 
   let progress = 0;
   let shown = 0;
   let running = true;
   let raf = 0;
+  const souris = { x: 0, y: 0 }; // position visée (−1 … 1)
+  const suivi = { x: 0, y: 0 }; // position amortie
   const clock = new THREE.Timer();
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (t) => t * t * (3 - 2 * t);
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
+    if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = w < 700 ? 44 : 30;
     camera.updateProjectionMatrix();
+    // Distance telle que la voiture tienne dans la largeur du cadre, quel que soit son angle
+    const demiChampH = Math.atan(Math.tan(THREE.MathUtils.degToRad(CHAMP / 2)) * camera.aspect);
+    distance = RAYON / Math.sin(demiChampH);
   }
 
   function frame() {
@@ -74,25 +71,31 @@ export function initHero3D(canvas, { reducedMotion = false } = {}) {
     const t = clock.getElapsed();
     // Le mouvement suit le défilement avec un léger amorti (effet « glissé »)
     shown += (progress - shown) * (reducedMotion ? 1 : 0.08);
+    suivi.x += (souris.x - suivi.x) * 0.06;
+    suivi.y += (souris.y - suivi.y) * 0.06;
     const p = ease(Math.min(1, Math.max(0, shown)));
 
-    // Départ en vue trois-quarts avant, puis un tour presque complet
-    rig.rotation.y = -1.95 + p * Math.PI * 1.7 + (reducedMotion ? 0 : Math.sin(t * 0.4) * 0.035);
+    // Départ en vue trois-quarts avant, puis un tour presque complet ; la voiture suit un peu la souris
+    rig.rotation.y = -1.95 + p * Math.PI * 1.7 + suivi.x * 0.09 + (reducedMotion ? 0 : Math.sin(t * 0.4) * 0.035);
     for (const s of spins) s.rotation.x = -p * 14 * s.parent.userData.dir;
 
-    const narrow = camera.aspect < 0.9;
-    const radius = lerp(narrow ? 20 : 13.8, narrow ? 12.5 : 8.8, p);
-    const elev = lerp(0.17, 0.075, p);
+    const elev = lerp(0.16, 0.1, p) - suivi.y * 0.03;
     const az = 0.55;
-    camera.position.set(Math.sin(az) * radius * Math.cos(elev), radius * Math.sin(elev) + 0.55, Math.cos(az) * radius * Math.cos(elev));
-    // La voiture remonte vite dans le cadre pour laisser la place aux messages du bas
-    camera.lookAt(0, lerp(narrow ? 3.7 : 2.3, narrow ? 1.5 : 0.35, Math.min(1, p * 4)), 0);
+    camera.position.set(Math.sin(az) * distance * Math.cos(elev), CIBLE_Y + distance * Math.sin(elev), Math.cos(az) * distance * Math.cos(elev));
+    camera.lookAt(0, CIBLE_Y, 0);
 
     renderer.render(scene, camera);
     if (running && !reducedMotion) raf = requestAnimationFrame(frame);
   }
 
-  window.addEventListener("resize", () => { resize(); if (reducedMotion) frame(); });
+  new ResizeObserver(() => { resize(); if (reducedMotion || !running) frame(); }).observe(canvas);
+  if (!reducedMotion) {
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      souris.x = (e.clientX / window.innerWidth) * 2 - 1;
+      souris.y = (e.clientY / window.innerHeight) * 2 - 1;
+    }, { passive: true });
+  }
   const io = new IntersectionObserver(([entry]) => {
     const visible = entry.isIntersecting && !document.hidden;
     if (visible && !running) { running = true; frame(); }
@@ -153,15 +156,5 @@ function shadowTexture() {
   ctx.roundRect(-600 + 52, 60, 152, 392, 46);
   ctx.fill();
   ctx.fill();
-  return new THREE.CanvasTexture(c);
-}
-
-function radialTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const ctx = c.getContext("2d");
-  const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
-  g.addColorStop(0, "#fff"); g.addColorStop(0.5, "#999"); g.addColorStop(1, "#000");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
   return new THREE.CanvasTexture(c);
 }

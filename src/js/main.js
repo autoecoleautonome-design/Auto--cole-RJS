@@ -2,11 +2,15 @@
 import { initSliders } from "./slider.js";
 import { initCopilote } from "./chat.js";
 import { planningAJour } from "./annonces.js";
+import { initHero } from "./hero.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// Repère pour le style : les mises en page qui dépendent du JavaScript ne s'appliquent qu'avec lui
+document.documentElement.classList.add("js");
 
 // Menu mobile
 const toggle = $("[data-nav-toggle]");
@@ -20,39 +24,9 @@ toggle?.addEventListener("click", () => {
 
 $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
 
-// Récit au défilement de l'accueil : la scène 3D suit la progression dans la section
-const story = $("[data-story]");
-const heroCanvas = $("[data-hero3d]");
-const storyCopy = $("[data-story-copy]");
-const captions = $$(".story__caption");
-let hero = null;
-if (heroCanvas && webglOK()) {
-  import("./hero3d.js")
-    .then(({ initHero3D }) => {
-      hero = initHero3D(heroCanvas, { reducedMotion: reduced });
-      onStory();
-    })
-    .catch((e) => console.warn("3D indisponible", e));
-}
-function onStory() {
-  if (!story) return;
-  const r = story.getBoundingClientRect();
-  const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
-  hero?.setProgress(p);
-  if (storyCopy && !reduced) {
-    storyCopy.style.opacity = String(Math.max(0, 1 - p * 4));
-    storyCopy.style.transform = `translateY(${-p * 120}px) scale(${1 - p * 0.15})`;
-  }
-  captions.forEach((c) => {
-    const at = Number(c.dataset.at);
-    c.classList.toggle("is-on", p > at - 0.09 && p < at + 0.13);
-  });
-}
-if (story) {
-  addEventListener("scroll", onStory, { passive: true });
-  addEventListener("resize", onStory);
-  onStory();
-}
+// Haut de l'accueil : phrase géante, étapes au défilement, voiture 3D
+const hero = $("[data-hero]");
+if (hero) initHero(hero, { reducedMotion: reduced });
 
 // Apparitions douces au défilement
 const revealIO = new IntersectionObserver(
@@ -164,15 +138,6 @@ const copilote = $("[data-copilote]");
 if (copilote) initCopilote(copilote);
 
 // ---------------------------------------------------------------------------
-
-function webglOK() {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
 
 function initParcours(root) {
   const steps = $$("[data-step]", root);
