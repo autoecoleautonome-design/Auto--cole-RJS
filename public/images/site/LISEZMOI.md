@@ -5,7 +5,7 @@ au prochain `npm run build` (ou déploiement). Tant qu'une photo manque, un dég
 
 | Fichier | Où | Format conseillé |
 |---|---|---|
-| `hero-voiture.webp` | Haut de l'accueil : image fixe de la voiture 3D, sur fond transparent (affichée tout de suite, puis remplacée par la 3D) | 1600 × 800 px, fond transparent. À refaire si la voiture 3D change |
+| `hero-voiture.webp` | Haut de l'accueil : image fixe de la voiture 3D, sur fond transparent (affichée tout de suite, puis remplacée par la 3D) | 1600 × 800 px, fond transparent. À refaire si la voiture 3D change : `node outils/affiche-voiture.cjs` (mode d'emploi en tête du fichier) |
 | `flotte.jpg` | Accueil, grande tuile « Toute une flotte » + image de partage sur les réseaux | Paysage, 1600 px de large minimum |
 | `flotte-960.jpg` | Galerie de la page Permis & tarifs (version allégée de `flotte.jpg`) | Paysage, 960 px de large |
 | `parking.jpg` | Accueil, tuile « Rendez-vous sur le parking » + galerie | Paysage 3:2 |

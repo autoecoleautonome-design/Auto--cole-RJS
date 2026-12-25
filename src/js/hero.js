@@ -34,6 +34,7 @@ export function initHero(root, { reducedMotion = false } = {}) {
   const sujet = root.querySelector(".hero__sujet");
   const canvas = root.querySelector("[data-hero3d]");
   let scene3d = null;
+  let transmise = -1; // dernière progression envoyée à la 3D
 
   const suivre = () => {
     // La scène reste collée sous le menu pendant que la section défile derrière elle
@@ -41,13 +42,19 @@ export function initHero(root, { reducedMotion = false } = {}) {
     const colle = parseFloat(getComputedStyle(scene).top) || 0;
     const p = progressionHero(r.top - colle, r.height, scene.offsetHeight);
     root.dataset.etape = String(etapeHero(p));
-    scene3d?.setProgress(p);
+    if (scene3d && p !== transmise) {
+      transmise = p;
+      scene3d.setProgress(p);
+    }
   };
   addEventListener("scroll", suivre, { passive: true });
   addEventListener("resize", suivre);
   suivre();
 
   if (canvas && webglDisponible()) {
+    // Un téléphone peut reprendre la mémoire de la 3D (onglet en arrière-plan) : l'image fixe revient,
+    // et reste jusqu'à la fin de la visite (une 3D rétablie peut avoir perdu ses reflets)
+    canvas.addEventListener("webglcontextlost", () => sujet.classList.remove("is-3d"));
     import("./hero3d.js")
       .then(({ initHero3D }) => {
         scene3d = initHero3D(canvas, { reducedMotion });

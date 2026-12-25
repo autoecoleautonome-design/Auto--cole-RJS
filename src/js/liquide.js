@@ -15,6 +15,7 @@ export function creerSurface(n = 24, { max = 46 } = {}) {
 
 /** Donne un élan (px/s) aux nœuds proches de `centre` (0 … 1 le long du bord). */
 export function impulsion(s, centre, force, largeur = 0.18) {
+  if (!Number.isFinite(centre) || !Number.isFinite(force)) return;
   const dernier = s.x.length - 1;
   for (let i = 1; i < dernier; i++) {
     const ecart = (i / dernier - centre) / largeur;
@@ -24,6 +25,7 @@ export function impulsion(s, centre, force, largeur = 0.18) {
 
 /** Avance la simulation de `dt` secondes. Les extrémités restent fixes, le déplacement est plafonné. */
 export function avancer(s, dt) {
+  if (!(dt > 0)) return;
   const { x, v, max } = s;
   const dernier = x.length - 1;
   const duree = Math.min(dt, DT_MAX);

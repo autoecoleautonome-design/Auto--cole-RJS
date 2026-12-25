@@ -66,7 +66,8 @@ export function initHero3D(canvas, { reducedMotion = false } = {}) {
     distance = RAYON / Math.sin(demiChampH);
   }
 
-  function frame() {
+  /** Calcule la pose du moment et dessine une image. */
+  function rendre() {
     clock.update();
     const t = clock.getElapsed();
     // Le mouvement suit le défilement avec un léger amorti (effet « glissé »)
@@ -85,10 +86,14 @@ export function initHero3D(canvas, { reducedMotion = false } = {}) {
     camera.lookAt(0, CIBLE_Y, 0);
 
     renderer.render(scene, camera);
+  }
+  function frame() {
+    rendre();
     if (running && !reducedMotion) raf = requestAnimationFrame(frame);
   }
 
-  new ResizeObserver(() => { resize(); if (reducedMotion || !running) frame(); }).observe(canvas);
+  // Changer la taille efface l'image : on redessine aussitôt (sans lancer une seconde boucle)
+  new ResizeObserver(() => { resize(); rendre(); }).observe(canvas);
   if (!reducedMotion) {
     window.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
@@ -109,7 +114,7 @@ export function initHero3D(canvas, { reducedMotion = false } = {}) {
   return {
     setProgress(p) {
       progress = p;
-      if (reducedMotion) frame();
+      if (reducedMotion) rendre();
     },
   };
 }

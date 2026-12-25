@@ -35,7 +35,7 @@
   --font-display: "Inter Tight", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   /* Titre géant de l'accueil : caractères étroits, dans l'esprit des panneaux et plaques de la route */
-  --font-geant: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --font-geant: "Barlow Condensed", "Avenir Next Condensed", "Arial Narrow", Impact, sans-serif-condensed, sans-serif;
 
   --r-xl: 28px;
   --r-lg: 20px;
@@ -45,6 +45,11 @@
   --nav-h: 52px;
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
+
+/* Police du titre géant : hébergée sur le site (public/fonts, licence OFL), pour arriver vite
+   et ne pas dépendre d'un autre serveur. */
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/barlow-condensed-700.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 900; font-display: swap; src: url("/fonts/barlow-condensed-900.woff2") format("woff2"); }
 
 /* --- Base --------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -152,27 +157,51 @@ li { margin-bottom: 0.35em; }
 
 /* --- Haut de l'accueil : la phrase géante et la voiture qui passe devant -- */
 /* Trois plans : le titre (1), la voiture détourée (2), les petits textes et boutons (3). */
-.hero { --panneau: clamp(112px, 10.5vw, 150px); position: relative; background: var(--noir); color: #f5f5f7; }
-/* La scène occupe exactement la fenêtre sous le menu (le menu reste collé au-dessus). */
-.hero__scene { position: relative; height: calc(100vh - var(--nav-h)); height: calc(100svh - var(--nav-h)); overflow: hidden; }
+.hero {
+  --panneau: clamp(112px, 10.5vw, 150px);
+  --hero-gauche: max(var(--gutter), (100vw - var(--maxw)) / 2); /* bord gauche du contenu, aligné sur le menu */
+  position: relative; background: var(--noir); color: #f5f5f7;
+}
+/* La scène occupe exactement la fenêtre sous le menu (le menu reste collé au-dessus).
+   « svh » (hauteur sans les barres du navigateur mobile) n'est utilisé que s'il est connu. */
+.hero__scene { position: relative; display: grid; height: calc(100vh - var(--nav-h)); overflow: hidden; }
+@supports (height: 100svh) { .hero__scene { height: calc(100svh - var(--nav-h)); } }
 /* Le récit au défilement (trois phrases) n'existe qu'avec JavaScript. */
 html.js .hero { height: 300vh; }
 html.js .hero__scene { position: sticky; top: var(--nav-h); }
 
+/* Trois rangées : les textes du haut, le titre (toute la place qui reste), le fait chiffré. */
 .hero__contenu {
-  position: relative; height: 100%; width: min(100% - 2 * var(--gutter), 1560px); margin-inline: auto;
-  display: grid; grid-template-rows: auto 1fr auto; row-gap: clamp(8px, 2svh, 24px);
-  padding-block: clamp(12px, 4svh, 44px) clamp(14px, 3.5svh, 34px);
+  position: relative; width: min(100% - 2 * var(--gutter), var(--maxw)); margin-inline: auto;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; row-gap: clamp(8px, 2vh, 24px);
+  padding-block: clamp(12px, 4vh, 44px) clamp(14px, 3.5vh, 34px);
 }
-.hero__haut { position: relative; z-index: 3; max-width: 31rem; }
+/* Les textes du haut ne passent jamais sous le panneau rond, même dans une fenêtre étroite. */
+.hero__haut { position: relative; z-index: 3; max-width: min(31rem, 100% - var(--panneau) - 14px); }
 .hero__intro { margin: 0 0 0.45rem; font-weight: 600; color: var(--rouge-vif); }
 .hero__textes { display: grid; }
 .hero__textes p { grid-area: 1 / 1; margin: 0; max-width: none; color: var(--gris-clair); font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; }
-.hero__lien-parcours { margin-top: clamp(0.6rem, 1.6svh, 1.1rem); }
+.hero__lien-parcours { margin-top: clamp(0.6rem, 1.6vh, 1.1rem); }
 
-/* Le titre fixe l'échelle : la voiture est placée en « em » du titre, donc elle le suit partout. */
-/* Sa taille : la largeur d'abord, puis la hauteur restante (270 px = textes du haut et du bas). */
-.hero__composition { --titre: min(19vw, (100vh - var(--nav-h) - 270px) / 1.72); --titre: min(19vw, (100svh - var(--nav-h) - 270px) / 1.72); position: relative; align-self: end; font-size: var(--titre); }
+/* Le titre fixe l'échelle : la voiture est placée en « em » du titre, donc elle le suit partout.
+   Sa taille est la plus petite de trois limites :
+   - en largeur, l'ensemble titre + voiture + décalage de la 3e phrase (5,82 em) doit tenir dans
+     l'écran, pour que la voiture ne soit jamais coupée, quelle que soit sa position (18 px = la barre
+     de défilement du navigateur) ;
+   - 300 px au plus ;
+   - en hauteur, la place réellement libre entre les textes du haut et du bas : la rangée du milieu
+     est mesurée (« cqh »). 1.99 = titre le plus haut (1.85) + ce que la voiture dépasse dessous (0.14). */
+.hero__milieu { display: grid; align-items: end; min-height: 4.8rem; }
+.hero__composition {
+  --titre-l: min((100vw - var(--hero-gauche) - 18px) / 5.82, 300px);
+  --titre: min(var(--titre-l), (100vh - var(--nav-h) - 340px) / 1.99);
+  position: relative; font-size: max(2.4rem, var(--titre));
+}
+@supports (height: 100svh) { .hero__composition { --titre: min(var(--titre-l), (100svh - var(--nav-h) - 340px) / 1.99); } }
+@supports (container-type: size) {
+  .hero__milieu { container-type: size; }
+  .hero__composition { --titre: min(var(--titre-l), 100cqh / 1.99); }
+}
 .hero__titre { position: relative; z-index: 1; display: grid; margin: 0; font: 900 1em/0.86 var(--font-geant); letter-spacing: -0.012em; text-transform: uppercase; }
 .hero__phrase { grid-area: 1 / 1; align-self: end; display: grid; }
 .hero__phrase > span { display: block; white-space: nowrap; }
@@ -216,14 +245,14 @@ html.js .hero__scene { position: sticky; top: var(--nav-h); }
 
 /* Le bouton principal : un panneau rond, comme sur la route. */
 .hero__panneau {
-  position: absolute; z-index: 3; right: 0; top: clamp(12px, 4svh, 44px);
+  position: absolute; z-index: 3; right: 0; top: clamp(12px, 4vh, 44px);
   width: var(--panneau); aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 0.2em; text-align: center;
   border-radius: 50%; background: #fff; color: var(--encre); font-family: var(--font-geant); line-height: 0.95;
   box-shadow: inset 0 0 0 calc(var(--panneau) * 0.085) var(--rouge), 0 0 0 3px #fff, 0 16px 36px rgba(0, 0, 0, 0.5);
   transition: transform 0.25s var(--ease);
 }
 .hero__panneau strong { font-weight: 900; font-size: calc(var(--panneau) * 0.158); }
-.hero__panneau span { font-weight: 700; font-size: calc(var(--panneau) * 0.125); color: var(--rouge); }
+.hero__panneau span { font-weight: 700; font-size: max(12px, var(--panneau) * 0.125); color: var(--rouge); }
 .hero__panneau:hover { text-decoration: none; color: var(--encre); transform: scale(1.06) rotate(-4deg); }
 .hero__panneau:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 50%; }
 
@@ -239,33 +268,46 @@ html.js .hero__scene { position: sticky; top: var(--nav-h); }
 html:not(.js) .hero__jalons { display: none; }
 
 /* Écran en hauteur (téléphone, tablette debout) : le panneau rond en haut à droite,
-   la voiture sous le titre (elle mord sur le bas des lettres). */
+   la voiture sous le titre (elle mord sur le bas des lettres).
+   2.85 = hauteur du titre (1.85) + la place de la voiture en dessous (1). */
 @media (orientation: portrait) {
   .hero { --panneau: clamp(96px, 15vw, 132px); }
-  .hero__intro, .hero__textes { padding-right: calc(var(--panneau) + 10px); }
-  .hero__panneau { top: clamp(12px, 3svh, 28px); }
-  /* 395 px = textes du haut et du bas ; 2.72 = hauteur du titre et de la voiture, en « em ». */
-  .hero__composition { --titre: min(33vw, (100vh - var(--nav-h) - 395px) / 2.72); --titre: min(33vw, (100svh - var(--nav-h) - 395px) / 2.72); align-self: center; padding-bottom: 1em; }
-  .hero__sujet, .hero[data-etape="1"] .hero__sujet { left: calc(50% - 1.95em); bottom: auto; top: 1.3em; width: 3.6em; translate: none; }
-  .hero[data-etape="2"] .hero__sujet { left: calc(50% - 1.95em); bottom: auto; top: 1.3em; width: 3.6em; translate: 0 0.14em; }
+  .hero__haut { max-width: 31rem; }
+  .hero__intro, .hero__textes { padding-right: calc(var(--panneau) + 14px); }
+  .hero__panneau { top: clamp(12px, 3vh, 28px); }
+  .hero__milieu { align-items: center; }
+  .hero__composition { --titre-l: min(33vw, 300px); --titre: min(var(--titre-l), (100vh - var(--nav-h) - 400px) / 2.85); padding-bottom: 1em; }
+  @supports (height: 100svh) { .hero__composition { --titre: min(var(--titre-l), (100svh - var(--nav-h) - 400px) / 2.85); } }
+  @supports (container-type: size) { .hero__composition { --titre: min(var(--titre-l), 100cqh / 2.85); } }
+  /* La voiture, centrée sous le titre : à l'arrêt elle garde une marge de chaque côté de l'écran. */
+  .hero__sujet, .hero[data-etape="1"] .hero__sujet, .hero[data-etape="2"] .hero__sujet { left: calc(50% - 1.85em); bottom: auto; top: 1.3em; width: 3.4em; translate: none; }
+  .hero[data-etape="2"] .hero__sujet { translate: 0 0.14em; }
   .hero__fait { flex-direction: column; gap: 0.2rem; }
-  .hero__bas { padding-right: 70px; } /* la place du bouton « Une question ? » */
+  .hero__bas { padding-right: 70px; } /* la place du bouton rond « Une question ? » */
 }
-/* Petit téléphone : la phrase d'accompagnement s'efface pour laisser la place au titre. */
-@media (orientation: portrait) and (max-height: 700px) {
-  .hero__textes { display: none; }
-  .hero__composition { --titre: min(33vw, (100vh - var(--nav-h) - 325px) / 2.72); --titre: min(33vw, (100svh - var(--nav-h) - 325px) / 2.72); }
+/* Au-delà de 520 px de large, ce bouton porte son texte : sur un écran étroit, il lui faut plus de place. */
+@media (min-width: 521px) and (max-width: 720px) { .hero__bas { padding-right: 200px; } }
+/* Téléphone courant : la phrase d'accompagnement s'efface pour laisser la place au titre.
+   La hauteur testée est celle de la scène (stable), pas celle de la fenêtre, qui change
+   quand la barre du navigateur mobile se replie pendant le défilement. */
+@supports (container-type: size) {
+  .hero__scene { container: hero-scene / size; }
+  @container hero-scene (orientation: portrait) and (max-height: 650px) { .hero__textes { display: none; } }
 }
-/* Téléphone à l'horizontale : tout tient sur un écran, sans récit au défilement. */
-@media (orientation: landscape) and (max-height: 480px) {
+@supports not (container-type: size) {
+  @media (orientation: portrait) and (max-height: 700px) { .hero__textes { display: none; } }
+}
+/* Fenêtre très basse (téléphone à l'horizontale, zoom très fort) : une page simple, sans
+   scène collante ; la scène peut grandir pour que rien ne soit rogné. */
+@media (max-height: 480px) {
   .hero { --panneau: 84px; }
   html.js .hero { height: auto; }
-  html.js .hero__scene { position: relative; top: auto; }
+  .hero__scene, html.js .hero__scene { position: relative; top: auto; height: auto; min-height: calc(100vh - var(--nav-h)); container-type: normal; }
+  @supports (height: 100svh) { .hero__scene, html.js .hero__scene { min-height: calc(100svh - var(--nav-h)); } }
   .hero__textes, .hero__jalons { display: none; }
   .hero__contenu { row-gap: 6px; padding-block: 10px 12px; }
   .hero__panneau { top: 10px; }
   .hero__lien-parcours { margin-top: 0.3rem; }
-  .hero__composition { --titre: min(19vw, (100vh - var(--nav-h) - 150px) / 1.72); --titre: min(19vw, (100svh - var(--nav-h) - 150px) / 1.72); }
 }
 @media (prefers-reduced-motion: reduce) {
   html.js .hero { height: auto; }
@@ -618,9 +660,10 @@ html:not(.js) .hero__jalons { display: none; }
 .prose { max-width: 760px; }
 .prose h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin-top: 1.8em; }
 .prose h3 { margin-top: 1.4em; }
-.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); }
-.reveal.is-visible { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+/* Masqués seulement quand le JavaScript est là pour les faire apparaître : sans lui, tout reste lisible. */
+html.js .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); }
+html.js .reveal.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { html.js .reveal { opacity: 1; transform: none; } }
 .quiz h2 { font-size: clamp(1.7rem, 3vw, 2.5rem); letter-spacing: -0.03em; }
 @media (max-width: 560px) {
   .bento { grid-auto-rows: auto; }
@@ -675,11 +718,11 @@ html:not(.js) .hero__jalons { display: none; }
 .opt input:hover + span { box-shadow: inset 0 0 0 1.5px var(--encre); }
 .opt input:checked + span { background: var(--encre); color: #fff; }
 .opt input:focus-visible + span { outline: 3px solid var(--rouge); outline-offset: 2px; }
-.simu__reco { --bord: gauche; position: relative; min-height: 640px; background: var(--rouge); color: #fff; margin-left: calc(-1 * var(--debord)); padding: clamp(26px, 3.4vw, 42px); padding-left: calc(var(--debord) + clamp(40px, 4vw, 56px)); }
+.simu__reco { --bord: gauche; position: relative; min-height: 640px; background: var(--rouge); color: #fff; clip-path: inset(0 0 0 var(--debord)); margin-left: calc(-1 * var(--debord)); padding: clamp(26px, 3.4vw, 42px); padding-left: calc(var(--debord) + clamp(40px, 4vw, 56px)); }
 @media (max-width: 880px) {
   .simu { --debord: 54px; grid-template-columns: 1fr; }
   .simu__questions { padding-right: clamp(24px, 3.2vw, 44px); padding-bottom: calc(clamp(24px, 3.2vw, 44px) + 26px); }
-  .simu__reco { --bord: haut; min-height: 0; margin-left: 0; margin-top: calc(-1 * var(--debord)); padding-left: clamp(26px, 3.4vw, 42px); padding-top: calc(var(--debord) + 38px); }
+  .simu__reco { --bord: haut; min-height: 0; clip-path: inset(var(--debord) 0 0 0); margin-left: 0; margin-top: calc(-1 * var(--debord)); padding-left: clamp(26px, 3.4vw, 42px); padding-top: calc(var(--debord) + 38px); }
 }
 /* Petites gouttes projetées quand le bord est secoué */
 .simu__gouttes { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }

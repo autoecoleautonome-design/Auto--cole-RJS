@@ -84,12 +84,18 @@ $$("[data-filtres]").forEach((zone) => {
 // La zone rouge a un bord « liquide » qui ondule à chaque réponse, depuis la question modifiée
 const simulateur = $("[data-simulateur]");
 if (simulateur) {
-  Promise.all([import("./simulateur.js"), import("./liquide.js")]).then(([{ initSimulateur }, { initBordLiquide }]) => {
-    const bord = initBordLiquide($("[data-simu-reco]", simulateur), { reducedMotion: reduced, gouttes: $(".simu__gouttes", simulateur) });
+  // L'effet est un plus : s'il ne se charge pas, l'outil fonctionne quand même
+  let bord = null;
+  import("./liquide.js")
+    .then(({ initBordLiquide }) => {
+      bord = initBordLiquide($("[data-simu-reco]", simulateur), { reducedMotion: reduced, gouttes: $(".simu__gouttes", simulateur) });
+    })
+    .catch(() => {});
+  import("./simulateur.js").then(({ initSimulateur }) =>
     initSimulateur(simulateur, import.meta.env.BASE_URL, {
-      onChange: (e) => bord.secouerVers(e.target.closest("label") || e.target),
-    });
-  });
+      onChange: (e) => bord?.secouerVers(e.target.closest("label") || e.target),
+    }),
+  );
 }
 
 // Panneau du jour

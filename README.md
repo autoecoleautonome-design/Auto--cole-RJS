@@ -16,13 +16,16 @@ automatisent une partie du travail de l'agence.
   clair, cartes très arrondies, navigation en verre dépoli, boutons pilule. **Tout est en rouge et noir**, les couleurs
   du logo (`public/images/marque/`, logo rouge en version claire et sombre) : aucune autre couleur d'accent.
 - **Haut de l'accueil : une phrase géante traversée par la voiture.** Le titre (« Ton permis. », puis « Une équipe. », puis
-  « Un dossier en ligne. » en faisant défiler) est écrit en très grand, en caractères de signalisation (Barlow Condensed) ;
-  le rouge monte dans le mot clé comme un liquide. La voiture rouge passe **devant** les lettres. Le bouton principal est
-  un panneau routier rond. Mise en page différente écran debout / écran couché (`src/js/hero.js`).
+  « Un dossier en ligne. » en faisant défiler) est écrit en très grand, en caractères de signalisation (Barlow Condensed,
+  police libre hébergée sur le site dans `public/fonts/`) ; le rouge monte dans le mot clé comme un liquide. La voiture rouge
+  passe **devant** les lettres. Le bouton principal est un panneau routier rond. Mise en page différente écran debout /
+  écran couché (`src/css/main.css`) : la taille du titre est calculée pour que rien ne soit coupé et que la voiture tienne
+  dans l'écran ; les trois phrases au défilement sont pilotées par `src/js/hero.js`.
 - **Animation 3D** (Three.js) : une grande berline deux tons, noir brillant et rouge de la marque, modélisée entièrement par le code
   (`src/js/car.js`), avec l'enseigne « AUTO-ÉCOLE » sur le toit. Elle est rendue « détourée » (fond transparent, reflets de
   studio sur la peinture) ; le défilement de la page la fait tourner et elle suit un peu la souris (`src/js/hero3d.js`).
-  Une image fixe de la même vue (`public/images/site/hero-voiture.webp`) s'affiche tout de suite et sert de secours.
+  Une image fixe de la même vue (`public/images/site/hero-voiture.webp`) s'affiche tout de suite et sert de secours
+  (appareil sans 3D) ; elle se refait avec `outils/affiche-voiture.cjs` si la voiture change.
 - **Slides dynamiques** : rangée des sept formations en cartes (façon Spotify), bandeau des chiffres clés, grille « bento »
   (façon Apple), parcours en onglets, avis en bandeau défilant sur deux rangées, galerie photos. Glisser à la souris ou au doigt, flèches, clavier.
 - **Mon parcours en 4 questions** (accueil) : âge, boîte, code, accompagnateur → le forfait conseillé et son calendrier de
@@ -167,6 +170,18 @@ npm test
 
 ```bash
 npm run build
+```
+
+Le haut de l'accueil se contrôle dans un vrai navigateur (une vingtaine de tailles d'écran, puis les cas difficiles : police
+absente, ancien navigateur, zoom à 400 %, appareil sans 3D, sans JavaScript). À relancer après toute retouche du haut de page ;
+il faut Playwright, présent dans les sessions Claude :
+
+```bash
+npx vite preview --port 4173
+```
+
+```bash
+node outils/verifier-accueil.cjs
 ```
 
 Structure détaillée et règles : voir `CLAUDE.md`.

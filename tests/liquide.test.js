@@ -124,3 +124,20 @@ test("centreSecousse : reste dans le bord, même si la question est plus haut ou
   assert.equal(centreSecousse("gauche", zone, { left: 40, top: 100, width: 300, height: 40 }), 0.08);
   assert.equal(centreSecousse("gauche", zone, { left: 40, top: 2000, width: 300, height: 40 }), 0.92);
 });
+
+test("un intervalle négatif (horloges décalées) ne fait pas reculer la simulation", () => {
+  const s = creerSurface(24);
+  impulsion(s, 0.5, 900);
+  const avant = Array.from(s.x);
+  avancer(s, -0.05);
+  assert.deepEqual(Array.from(s.x), avant);
+});
+
+test("une impulsion sans position valide est ignorée (zone de taille nulle)", () => {
+  const s = creerSurface(24);
+  impulsion(s, NaN, 900);
+  impulsion(s, 0.5, NaN);
+  assert.ok(auRepos(s));
+  simuler(s, 0.2);
+  assert.ok(s.x.every((x) => x === 0));
+});
