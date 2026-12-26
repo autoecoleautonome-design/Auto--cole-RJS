@@ -5,7 +5,7 @@ au prochain `npm run build` (ou déploiement). Tant qu'une photo manque, un dég
 
 | Fichier | Où | Format conseillé |
 |---|---|---|
-| `hero-voiture.webp` | Haut de l'accueil : image fixe de la voiture 3D, sur fond transparent (affichée tout de suite, puis remplacée par la 3D) | 1600 × 800 px, fond transparent. À refaire si la voiture 3D change : `node outils/affiche-voiture.cjs` (mode d'emploi en tête du fichier) |
+| `hero-bmw.webp` | Haut de l'accueil : la BMW Série 1 de l'école au crépuscule (photo fournie par le gérant) | 1586 × 992 px, voiture à droite. Ne pas la retoucher ; pour la remplacer, voir `CLAUDE.md` (un test vérifie le fichier, et la mise en page connaît la place de la voiture dans l'image) |
 | `flotte.jpg` | Accueil, grande tuile « Toute une flotte » + image de partage sur les réseaux | Paysage, 1600 px de large minimum |
 | `flotte-960.jpg` | Galerie de la page Permis & tarifs (version allégée de `flotte.jpg`) | Paysage, 960 px de large |
 | `parking.jpg` | Accueil, tuile « Rendez-vous sur le parking » + galerie | Paysage 3:2 |

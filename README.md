@@ -15,12 +15,15 @@ automatisent une partie du travail de l'agence.
 - **Style** inspiré des pages produit Apple et de Spotify : grande typographie (Inter / Inter Tight), fonds noirs et gris
   clair, cartes très arrondies, navigation en verre dépoli, boutons pilule. **Tout est en rouge et noir**, les couleurs
   du logo (`public/images/marque/`, logo rouge en version claire et sombre) : aucune autre couleur d'accent.
-- **Haut de l'accueil : une phrase géante traversée par la voiture.** Le titre (« Ton permis. », puis « Une équipe. », puis
-  « Un dossier en ligne. » en faisant défiler) est écrit en très grand, en caractères de signalisation (Barlow Condensed,
-  police libre hébergée sur le site dans `public/fonts/`) ; le rouge monte dans le mot clé comme un liquide. La voiture rouge
-  passe **devant** les lettres. Le bouton principal est un panneau routier rond. Mise en page différente écran debout /
-  écran couché (`src/css/main.css`) : la taille du titre est calculée pour que rien ne soit coupé et que la voiture tienne
-  dans l'écran ; les trois phrases au défilement sont pilotées par `src/js/hero.js`.
+- **Haut de l'accueil : la voiture de l'école au crépuscule.** La photo de la BMW Série 1 aux couleurs de l'auto-école
+  (`public/images/site/hero-bmw.webp`, fournie par le gérant, non retouchée) occupe la droite ; à gauche, le titre
+  « À vous le volant. » en très grandes capitales (Barlow Condensed, police libre hébergée sur le site dans
+  `public/fonts/`), dont la dernière ligne se remplit de rouge comme un liquide ; en bas, une bande rouge de quatre
+  repères (formation, véhicule, boîte de vitesses, téléphone). Sur téléphone et écran debout : le texte, puis la voiture
+  entière dessous (les deux pare-chocs, les roues, le marquage), puis la bande. Tout est du texte et des liens, sans
+  script. La mise en page (`src/css/main.css`, bloc `.hero`) calcule la taille de la photo et du titre pour que, sur
+  ordinateur, tout tienne dans le premier écran sans que le texte passe sur la voiture ; la bande s'arrête avant le
+  bouton « Une question ? » du Copilote pour ne jamais cacher le téléphone.
 - **Pages intérieures : le même titre géant.** Chaque page (permis & tarifs, code, financements, inscription, planning,
   label, avis, contact, informations légales, page introuvable) ouvre sur son titre en très grandes capitales, découpé en
   deux ou trois lignes ; la dernière est rouge et se remplit comme un liquide au chargement. La taille, et l'espace entre
@@ -28,12 +31,7 @@ automatisent une partie du travail de l'agence.
   (`src/build/titres.js`, calcul testé). Pour changer un titre, on modifie ses lignes dans la page ; une ligne ne contient
   que du texte, et si le calcul ne sait pas la mesurer, la construction du site s'arrête avec un message plutôt que de
   publier un titre à la mauvaise taille. Les titres s'impriment aussi (le rouge redevient une simple couleur).
-  Pas de voiture ici : elle reste la signature de l'accueil.
-- **Animation 3D** (Three.js) : une grande berline deux tons, noir brillant et rouge de la marque, modélisée entièrement par le code
-  (`src/js/car.js`), avec l'enseigne « AUTO-ÉCOLE » sur le toit. Elle est rendue « détourée » (fond transparent, reflets de
-  studio sur la peinture) ; le défilement de la page la fait tourner et elle suit un peu la souris (`src/js/hero3d.js`).
-  Une image fixe de la même vue (`public/images/site/hero-voiture.webp`) s'affiche tout de suite et sert de secours
-  (appareil sans 3D) ; elle se refait avec `outils/affiche-voiture.cjs` si la voiture change.
+  Pas de photo ici : la voiture reste la signature de l'accueil.
 - **Slides dynamiques** : rangée des sept formations en cartes (façon Spotify), bandeau des chiffres clés, grille « bento »
   (façon Apple), parcours en onglets, avis en bandeau défilant sur deux rangées, galerie photos. Glisser à la souris ou au doigt, flèches, clavier.
 - **Mon parcours en 4 questions** (accueil) : âge, boîte, code, accompagnateur → le forfait conseillé et son calendrier de
@@ -180,9 +178,11 @@ npm test
 npm run build
 ```
 
-Le haut de l'accueil se contrôle dans un vrai navigateur (une vingtaine de tailles d'écran, puis les cas difficiles : police
-absente, ancien navigateur, zoom à 400 %, appareil sans 3D, sans JavaScript). À relancer après toute retouche du haut de page ;
-il faut Playwright, présent dans les sessions Claude :
+Le haut de l'accueil se contrôle dans un vrai navigateur : une trentaine de tailles d'écran (rien ne déborde, la voiture
+est entière, aucun texte ne passe dessus, la bande ne cache pas les roues, le bouton du Copilote ne cache pas la bande,
+tout tient dans le premier écran sur ordinateur), puis les cas difficiles : police ou photo absente, zoom à 400 %,
+animations réduites, impression, sans JavaScript. À relancer après toute retouche du haut de page ; il faut Playwright,
+présent dans les sessions Claude :
 
 ```bash
 npx vite preview --port 4173

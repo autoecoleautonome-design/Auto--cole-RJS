@@ -96,6 +96,7 @@ Les forfaits se paient **par étapes** : un acompte à l'inscription, un verseme
 - La voie classique : code, puis 20 heures de conduite minimum, puis l'examen. **Examen pratique dès 17 ans.** Période probatoire de 3 ans.
 - **Code + conduite : 1 350 €** (20 leçons, 1 examen de conduite). Échéancier : 300 € à l'inscription, 525 € au code, 525 € toutes les 10 h. Comprend : démarches, évaluation de conduite, salle de code 6 mois, livre de code, 130 séries en ligne 6 mois, livret Sarool, 20 leçons, 1 examen.
 - **Sans code (déjà obtenu) : 1 200 €** (20 leçons, 1 examen). Échéancier : 600 € à l'inscription (10 h), 600 € pour les 10 leçons suivantes. Comprend : évaluation de conduite, livret Sarool, 20 leçons, 1 examen.
+- **Véhicule-école** : une **BMW Série 1** à boîte manuelle, noire, aux couleurs de l'auto-école (c'est elle en photo en haut de l'accueil du site).
 - Aides possibles : permis à 1 € par jour, CPF, France Travail, Mission locale, Conseil départemental, bourse au permis, Région Auvergne-Rhône-Alpes, Pass'Région.
 
 ### Permis B boîte automatique
@@ -234,6 +235,7 @@ Nos forfaits sont déjà échelonnés. En plus, plusieurs aides publiques s'appl
 - **Combien d'heures faut-il ?** Minimum légal 20 h (13 h en automatique). L'heure d'évaluation donne une estimation personnelle, écrite et chiffrée.
 - **Comment prévenir d'une absence ?** Appelez le 04 74 62 38 62 ou prévenez votre enseignant ; le délai de prévenance est celui du règlement intérieur et du contrat.
 - **Où commence la leçon ?** Sur le parking privé de l'agence, 248 rue de la République.
+- **Sur quelle voiture apprend-on ?** En boîte manuelle, sur une BMW Série 1 aux couleurs de l'auto-école. Pour le modèle utilisé en boîte automatique, demandez au secrétariat (04 74 62 38 62).
 - **Comment s'inscrire ?** Pré-inscription en ligne gratuite (https://autoecoleautonome.com/pre-inscription.html), puis heure d'évaluation et signature du contrat en agence.
 - **Y a-t-il une agence à Belleville ?** Oui, une seconde agence à Belleville-en-Beaujolais : pré-inscriptions ouvertes, –100 € pour les 20 premiers contrats signés là-bas.
 - **Où réserver l'examen du code ?** Sur SGS ObjectifCode, 30 €.

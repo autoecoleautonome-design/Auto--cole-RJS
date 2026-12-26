@@ -112,3 +112,11 @@ test("la police du titre géant est hébergée sur le site et chargée en priori
 test("la description de partage reprend le nouveau titre", () => {
   assert.match(html, /<meta property="og:description" content="À vous le volant\./);
 });
+
+test("ce que la bande annonce (véhicule, boîte, téléphone) est aussi dans la base de connaissances du Copilote", () => {
+  const base = readFileSync(new URL("content/connaissances.md", racine), "utf8");
+  const ligneVehicule = base.split("\n").find((l) => l.includes("BMW Série 1"));
+  assert.ok(ligneVehicule, "la base de connaissances cite la BMW Série 1");
+  assert.match(ligneVehicule, /boîte manuelle/i, "… et précise qu'elle est à boîte manuelle");
+  assert.ok(base.includes("04 74 62 38 62"), "le téléphone de la bande est celui de la base");
+});
