@@ -1,22 +1,23 @@
 // Contrôle le haut de l'accueil dans un vrai navigateur : la photo de la BMW à droite, le texte à
 // gauche (ou la voiture sous le texte sur téléphone), rien de coupé, rien qui déborde, la voiture
 // entière et jamais recouverte, et les cas difficiles (police ou photo absente, zoom, impression,
-// animations réduites, sans JavaScript, barre de défilement classique, texte agrandi). Il contrôle
-// aussi l'outil « 4 questions » de la même page.
+// animations réduites, sans JavaScript, barre de défilement classique, texte agrandi, contraste des
+// textes sur la photo). Il contrôle aussi l'outil « 4 questions » de la même page.
 // Les tests de `npm test` ne voient pas la mise en page : ce script le fait.
 //
 //   npm run build && npx vite preview --port 4173 &
 //   node outils/verifier-accueil.cjs [adresse] [séries]
 //
-// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJKL)
+// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJKLM)
 // Pour n'essayer que certaines tailles : FENETRES="800x500,500x500" node outils/verifier-accueil.cjs … A
 // Pour vérifier qu'il sait échouer, on peut lui faire abîmer le style : CSS_AJOUTER='.hero__fiche{margin-top:-60px}' node …
+// Pour voir les mesures de contraste une par une : DETAIL=1 node outils/verifier-accueil.cjs … M
 //
 // Il lui faut Playwright (présent dans les sessions Claude ; non requis pour `npm test`).
 const { chromium } = require("playwright");
 
 const URL_SITE = process.argv[2] || "http://localhost:4173/";
-const SERIES = (process.argv[3] || "ABCDEFGHIJKL").toUpperCase();
+const SERIES = (process.argv[3] || "ABCDEFGHIJKLM").toUpperCase();
 
 // Tailles de fenêtre réelles : écrans d'ordinateur courants (navigateur ouvert), tablettes, téléphones,
 // puis quelques formats inhabituels (fenêtre très basse, carrée, écran ultra-large).
@@ -109,6 +110,92 @@ async function couleurs(page, zone) {
     }
     return { rouge, blanc, clarte: somme / (3 * 255 * (px.length / 4)) };
   }, image.toString("base64"));
+}
+
+// Les textes du haut de page dont on mesure le contraste, avec le minimum exigé (règles d'accessibilité
+// WCAG, niveau AA : 3 pour 1 pour un très grand texte, 4,5 pour 1 pour un texte courant).
+const TEXTES_A_CONTRASTER = [
+  ["la première ligne du titre", ".hero .titre-geant__ligne:not(.titre-geant__ligne--rouge)", 3],
+  ["la ligne rouge du titre", ".hero .titre-geant__ligne--rouge", 3],
+  ["l'étiquette « Permis B »", ".hero__repere b", 4.5],
+  ["le repère « Auto-école Autonome »", ".hero__repere", 4.5, "texte direct"],
+  ["la phrase", ".hero__accroche", 4.5],
+  ["le bouton rouge", ".hero__actions .btn--red", 4.5],
+  ["le bouton clair", ".hero__actions .btn--ghost", 4.5],
+  ["les libellés de la bande", ".hero__fiche dt", 4.5],
+  ["les valeurs de la bande", ".hero__fiche dd", 4.5],
+];
+// Pour photographier le fond seul : les lettres deviennent transparentes, les fonds restent.
+const STYLE_SANS_LETTRES = `
+  .hero .titre-geant__ligne, .hero__repere, .hero__repere b, .hero__accroche, .hero__actions .btn, .hero__fiche dt, .hero__fiche dd, .hero__fiche a {
+    color: transparent !important; -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important; }
+  .hero .titre-geant__ligne--rouge { background-image: none !important; }`;
+
+/**
+ * Contraste réel de chaque texte du haut de page avec ce qui est peint derrière lui (la photo, un
+ * dégradé, un fond rouge…). On photographie la page avec les lettres, puis sans : là où l'image a
+ * changé se trouvent les lettres. Pour chaque texte : la couleur des lettres (la plus fréquente au
+ * cœur des traits) et, point par point, le contraste avec le fond. Rend la médiane et le 5e centile
+ * (95 % des points font mieux).
+ */
+async function contrastes(page) {
+  // Le bouton flottant du Copilote ne doit figurer sur aucune des deux photos
+  await page.addStyleTag({ content: ".copilote { visibility: hidden !important; }" });
+  // Les boîtes de chaque texte, en coordonnées de la page entière (la bande peut être sous le premier écran).
+  // « texte direct » : seulement le texte posé directement dans l'élément, pas celui de ses enfants.
+  const zones = await page.evaluate((liste) => liste.map(([nom, selecteur, mini, mode]) => {
+    const boites = [];
+    for (const el of document.querySelectorAll(selecteur)) {
+      const noeuds = mode === "texte direct" ? [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()) : [el];
+      for (const n of noeuds) {
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        for (const b of r.getClientRects()) {
+          const g = Math.max(0, b.left), d = Math.min(document.documentElement.clientWidth, b.right);
+          if (d - g >= 2 && b.height >= 2) boites.push({ x: Math.floor(g + scrollX), y: Math.floor(b.top + scrollY), width: Math.ceil(d - g), height: Math.ceil(b.height) });
+        }
+      }
+    }
+    return { nom, mini, boites };
+  }), TEXTES_A_CONTRASTER);
+  const photos = async () => { const t = []; for (const z of zones) t.push(await Promise.all(z.boites.map((b) => page.screenshot({ clip: b, fullPage: true })))); return t; };
+  const avec = await photos();
+  await page.addStyleTag({ content: STYLE_SANS_LETTRES });
+  const sans = await photos();
+  return page.evaluate(async ({ zones, avec, sans }) => {
+    const points = async (donnees) => {
+      const img = new Image();
+      img.src = "data:image/png;base64," + donnees;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width; c.height = img.height;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, c.width, c.height).data;
+    };
+    const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const lum = (r, v, b) => 0.2126 * lin(r) + 0.7152 * lin(v) + 0.0722 * lin(b);
+    const resultats = [];
+    for (let i = 0; i < zones.length; i++) {
+      const lettres = [], fonds = [];
+      for (let j = 0; j < zones[i].boites.length; j++) {
+        const a = await points(avec[i][j]), s = await points(sans[i][j]);
+        for (let k = 0; k < a.length; k += 4) {
+          const ecart = Math.abs(a[k] - s[k]) + Math.abs(a[k + 1] - s[k + 1]) + Math.abs(a[k + 2] - s[k + 2]);
+          if (ecart > 90) { lettres.push([a[k], a[k + 1], a[k + 2], ecart]); fonds.push(lum(s[k], s[k + 1], s[k + 2])); }
+        }
+      }
+      if (lettres.length < 30) { resultats.push({ nom: zones[i].nom, mini: zones[i].mini, points: lettres.length }); continue; }
+      // La couleur des lettres : médiane des points les plus éloignés du fond (le cœur des traits, sans les bords adoucis)
+      const coeur = [...lettres].sort((x, y) => y[3] - x[3]).slice(0, Math.max(10, Math.round(lettres.length / 4)));
+      const mediane = (t) => [...t].sort((x, y) => x - y)[Math.floor(t.length / 2)];
+      const couleur = [0, 1, 2].map((n) => mediane(coeur.map((p) => p[n])));
+      const lt = lum(...couleur);
+      const rapports = fonds.map((lf) => (Math.max(lt, lf) + 0.05) / (Math.min(lt, lf) + 0.05)).sort((x, y) => x - y);
+      resultats.push({ nom: zones[i].nom, mini: zones[i].mini, points: lettres.length, couleur: `rgb(${couleur.join(", ")})`, mediane: rapports[Math.floor(rapports.length / 2)], p05: rapports[Math.floor(rapports.length * 0.05)] });
+    }
+    return resultats;
+  }, { zones, avec: avec.map((l) => l.map((b) => b.toString("base64"))), sans: sans.map((l) => l.map((b) => b.toString("base64"))) });
 }
 
 /** Nombre de lignes de texte parmi des boîtes (deux boîtes qui se chevauchent en hauteur sont sur la même ligne). */
@@ -401,6 +488,22 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
       const { contexte, page } = await ouvrir(l, h, {}, { style: "html{font-size:150%}" });
       await charger(page);
       controler(await page.evaluate(mesurer, VOITURE), `${l}×${h} texte agrandi à 150 %`, { texteAgrandi: true });
+      await contexte.close();
+    }
+  }
+
+  // M. Contraste : chaque texte se lit sur ce qui est réellement peint derrière lui (la photo du crépuscule,
+  //    le rouge de la bande…), une fois le rouge monté dans le titre
+  if (SERIES.includes("M")) {
+    for (const [l, h] of [[1920, 947], [1536, 738], [1366, 651], [1280, 720], [1024, 768], [2560, 1300], [820, 1180], [390, 844], [320, 568]]) {
+      const { contexte, page } = await ouvrir(l, h);
+      await charger(page);
+      await page.waitForTimeout(2700);
+      for (const r of await contrastes(page)) {
+        verifier(r.points >= 30, `${l}×${h} : contraste non mesuré pour ${r.nom} (texte introuvable ou invisible)`);
+        if (r.points >= 30) verifier(r.p05 >= r.mini, `${l}×${h} : ${r.nom} manque de contraste (${r.p05.toFixed(2)} pour 1 aux endroits les moins lisibles, ${r.mediane.toFixed(2)} en médiane ; il faut ${String(r.mini).replace(".", ",")} — couleur ${r.couleur})`);
+        if (process.env.DETAIL) console.log(`  ${l}×${h} ${r.nom} : ${r.points} points, ${r.couleur}, médiane ${r.mediane?.toFixed(2)}, 5e centile ${r.p05?.toFixed(2)} (minimum ${r.mini})`);
+      }
       await contexte.close();
     }
   }
