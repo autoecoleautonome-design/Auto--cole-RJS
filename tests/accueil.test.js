@@ -115,8 +115,12 @@ test("la description de partage reprend le nouveau titre", () => {
 
 test("ce que la bande annonce (véhicule, boîte, téléphone) est aussi dans la base de connaissances du Copilote", () => {
   const base = readFileSync(new URL("content/connaissances.md", racine), "utf8");
-  const ligneVehicule = base.split("\n").find((l) => l.includes("BMW Série 1"));
-  assert.ok(ligneVehicule, "la base de connaissances cite la BMW Série 1");
-  assert.match(ligneVehicule, /boîte manuelle/i, "… et précise qu'elle est à boîte manuelle");
+  const lignesVehicule = base.split("\n").filter((l) => l.includes("BMW Série 1"));
+  assert.ok(lignesVehicule.length >= 1, "la base de connaissances cite la BMW Série 1");
+  for (const ligne of lignesVehicule) {
+    assert.match(ligne, /boîte manuelle/i, "… en précisant qu'elle est à boîte manuelle");
+    // L'école a toute une flotte (photo sur l'accueil) : la BMW n'est pas présentée comme sa seule voiture
+    assert.match(ligne, /plusieurs voitures/i, "… et que l'école a plusieurs voitures");
+  }
   assert.ok(base.includes("04 74 62 38 62"), "le téléphone de la bande est celui de la base");
 });
