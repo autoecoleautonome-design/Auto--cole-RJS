@@ -5,13 +5,13 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node outils/verifier-accueil.cjs [adresse] [séries]
 //
-// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJ)
+// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJK)
 //
 // Il lui faut Playwright (présent dans les sessions Claude ; non requis pour `npm test`).
 const { chromium } = require("playwright");
 
 const URL_SITE = process.argv[2] || "http://localhost:4173/";
-const SERIES = (process.argv[3] || "ABCDEFGHIJ").toUpperCase();
+const SERIES = (process.argv[3] || "ABCDEFGHIJK").toUpperCase();
 
 // Tailles de fenêtre réelles : écrans d'ordinateur courants (navigateur ouvert), tablettes, téléphones,
 // puis quelques formats inhabituels (fenêtre très basse, carrée, écran ultra-large).
@@ -371,6 +371,19 @@ function controlerMiseEnPage(m, nom, { policeAbsente = false } = {}) {
     const apres = await page.evaluate(() => window.__dessins);
     verifier(avant > 0, "animations réduites : la voiture n'a jamais été dessinée (contrôle sans effet)");
     verifier(apres === avant, `animations réduites : la voiture, hors de l'écran, est redessinée en faisant défiler la page (${apres - avant} tracés)`);
+    await contexte.close();
+  }
+
+  // K. À l'impression (où les fonds ne sont pas imprimés), le mot rouge du titre reste écrit
+  if (SERIES.includes("K")) {
+    const { contexte, page } = await ouvrir(1280, 800);
+    await page.goto(URL_SITE, { waitUntil: "load" });
+    await page.emulateMedia({ media: "print" });
+    const style = await page.evaluate(() => {
+      const s = getComputedStyle(document.querySelector('.hero__phrase[data-pour="0"] .hero__accent'));
+      return { couleur: s.color, fond: s.backgroundImage };
+    });
+    verifier(style.couleur === "rgb(227, 6, 19)" && style.fond === "none", `impression : le mot rouge du titre ne s'imprime pas (couleur ${style.couleur}, fond ${style.fond.slice(0, 20)})`);
     await contexte.close();
   }
 

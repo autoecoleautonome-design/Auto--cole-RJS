@@ -1,24 +1,32 @@
 // Contrôle le titre géant des pages intérieures dans un vrai navigateur : il tient dans la page,
-// remplit la largeur sans déborder, reste lisible dans les cas difficiles (police absente,
-// ancien navigateur, zoom, mot très long, sans JavaScript).
+// remplit la largeur sans déborder, ses lignes ne se touchent pas (accents, cédilles), il s'imprime,
+// et il reste lisible dans les cas difficiles (police absente, ancien navigateur, zoom, mot très
+// long, sans JavaScript).
 // Les tests de `npm test` ne voient pas la mise en page : ce script le fait.
 //
 //   npm run build && npx vite preview --port 4173 &
 //   node outils/verifier-pages.cjs [adresse] [séries]
 //
-// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFG)
+// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJ)
 // Pour n'essayer que certaines pages : PAGES="code,avis" node outils/verifier-pages.cjs
+// Pour vérifier qu'un contrôle sait échouer, on peut abîmer exprès le style servi (expression régulière) :
+//   CSS_RETIRER="font-size:13vw;" node outils/verifier-pages.cjs … C
+//   CSS_RETIRER="color:#f5f5f7;letter" CSS_REMPLACER="color:#e30613;letter" node outils/verifier-pages.cjs … A
 //
 // Il lui faut Playwright (présent dans les sessions Claude ; non requis pour `npm test`).
 const { chromium } = require("playwright");
 
 const URL_SITE = (process.argv[2] || "http://localhost:4173/").replace(/\/?$/, "/");
-const SERIES = (process.argv[3] || "ABCDEFG").toUpperCase();
+const SERIES = (process.argv[3] || "ABCDEFGHIJ").toUpperCase();
+const RETIRER = process.env.CSS_RETIRER ? new RegExp(process.env.CSS_RETIRER, "g") : null;
+const muter = (css) => (RETIRER ? css.replace(RETIRER, process.env.CSS_REMPLACER || "") : css);
 const PAGES = (process.env.PAGES || "formations,code,financement,inscription,planning,qualite,avis,contact,mentions-legales,404").split(",");
 const FENETRES = [
   [1920, 1080], [1440, 900], [1366, 651], [1280, 800], [1280, 720], [1024, 768], [3440, 1300],
-  [820, 1180], [600, 960], [390, 844], [360, 640], [320, 568], [740, 360],
+  [820, 1180], [600, 960], [390, 844], [360, 640], [320, 568], [740, 360], [667, 375], [568, 320],
 ];
+// Écart minimal, en « em », entre l'encre de deux rangées du titre (accent sous une lettre, cédille sur une autre…)
+const ECART_MIN = 0.06;
 
 const echecs = [];
 let controles = 0;
@@ -43,7 +51,7 @@ const mesurer = () => {
       boites: boitesDe(el),
       rouge: el.classList.contains("titre-geant__ligne--rouge"),
       animation: getComputedStyle(el).animationName,
-      // Bande horizontale au milieu des capitales de la première ligne : sans les lettres des lignes voisines
+      // Bande horizontale au milieu des capitales (de la première rangée de cette ligne) : sans les lettres voisines
       zone: { g: b.left, h: b.top + parseFloat(getComputedStyle(el).paddingTop) + 0.3 * corps, l: b.width, ht: 0.35 * corps },
     };
   });
@@ -57,8 +65,11 @@ const mesurer = () => {
     casse: style.textTransform,
     taille: parseFloat(style.fontSize),
     titre: rect(titre),
+    // Hauteur visible du titre : sans le débord de peinture, invisible, sous la dernière ligne
+    hauteurTitre: titre.getBoundingClientRect().height - parseFloat(getComputedStyle(titre.querySelector(".titre-geant__ligne:last-child") || titre).paddingBottom),
     lignes,
     nombre: Number(style.getPropertyValue("--n")) || lignes.length,
+    sousTitre: q(".page-hero__sous-titre") ? getComputedStyle(q(".page-hero__sous-titre")).color : null,
     contenu: rect(q(".page-hero .container")),
     logo: rect(q(".brand__logo")),
     gauches: [".page-hero .breadcrumb", ".page-hero .titre-geant__ligne", ".page-hero__sous-titre", ".page-hero .lead"]
@@ -90,6 +101,90 @@ async function couleurs(page, zone) {
   }, image.toString("base64"));
 }
 
+/** Lit une capture et donne, pour chaque colonne, la première et la dernière rangée « encrée » (claire sur fond noir). */
+async function encre(page, image, couleur = "claire") {
+  return page.evaluate(async ([donnees, couleur]) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + donnees;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, c.width, c.height).data;
+    const estEncre = couleur === "rouge" ? (i) => px[i] > 150 && px[i + 1] < 70 : couleur === "blanche" ? (i) => px[i] > 150 && px[i + 1] > 150 : (i) => px[i] > 110;
+    const haut = new Array(c.width).fill(-1), bas = new Array(c.width).fill(-1);
+    for (let x = 0; x < c.width; x++) {
+      for (let y = 0; y < c.height; y++) {
+        if (estEncre((y * c.width + x) * 4)) { if (haut[x] < 0) haut[x] = y; bas[x] = y; }
+      }
+    }
+    return { haut, bas, plusBas: Math.max(...bas) };
+  }, [image.toString("base64"), couleur]);
+}
+
+/**
+ * Écarts verticaux, en em, entre les rangées successives du titre telles qu'elles s'affichent
+ * (une ligne peut se replier). Chaque rangée est photographiée seule, puis on compare colonne par
+ * colonne le bas de l'une et le haut de la suivante.
+ */
+async function ecartsEntreRangees(page) {
+  // Le titre seul, en blanc uni sur fond noir : ni le sous-titre, ni le menu, ni le bouton flottant dans la photo
+  await page.addStyleTag({
+    content:
+      ".titre-geant__ligne{animation:none!important;background:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important}" +
+      ".page-hero .container>:not(h1),.site-header,.copilote{visibility:hidden!important}" +
+      "html,body{background:#000!important}",
+  });
+  const plan = await page.evaluate(() => {
+    const titre = document.querySelector(".page-hero h1.titre-geant");
+    const mots = [];
+    for (const ligne of titre.querySelectorAll(".titre-geant__ligne")) {
+      const morceaux = ligne.textContent.split(/( +)/); // les espaces insécables restent dans leur mot
+      ligne.textContent = "";
+      for (const m of morceaux) {
+        if (!m) continue;
+        if (/^ +$/.test(m)) { ligne.append(m); continue; }
+        const mot = document.createElement("span");
+        mot.textContent = m;
+        mot.dataset.mot = String(mots.length);
+        ligne.append(mot);
+        mots.push(mot);
+      }
+    }
+    const rangees = [];
+    for (const [i, mot] of mots.entries()) {
+      const haut = mot.getBoundingClientRect().top;
+      const derniere = rangees.at(-1);
+      if (derniere && Math.abs(derniere.haut - haut) <= 3) derniere.mots.push(i);
+      else rangees.push({ haut, mots: [i] });
+    }
+    const corps = parseFloat(getComputedStyle(titre).fontSize);
+    const r = titre.getBoundingClientRect();
+    return {
+      rangees: rangees.map((x) => x.mots),
+      corps,
+      clip: { x: Math.max(0, r.left + scrollX - 4), y: Math.max(0, r.top + scrollY - 0.35 * corps), width: Math.min(innerWidth, r.width + 8), height: r.height + 0.7 * corps },
+    };
+  });
+  const masques = [];
+  for (const rangee of plan.rangees) {
+    await page.evaluate((visibles) => document.querySelectorAll("[data-mot]").forEach((mot) => (mot.style.visibility = visibles.includes(Number(mot.dataset.mot)) ? "visible" : "hidden")), rangee);
+    masques.push(await encre(page, await page.screenshot({ clip: plan.clip, fullPage: true })));
+  }
+  const echelle = await page.evaluate(() => devicePixelRatio);
+  const ecarts = [];
+  for (let i = 0; i + 1 < masques.length; i++) {
+    let min = Infinity;
+    for (let x = 0; x < masques[i].bas.length; x++) {
+      if (masques[i].bas[x] < 0 || masques[i + 1].haut[x] < 0) continue;
+      min = Math.min(min, masques[i + 1].haut[x] - masques[i].bas[x] - 1);
+    }
+    ecarts.push(min === Infinity ? null : min / echelle / plan.corps);
+  }
+  return ecarts;
+}
+
 /** Ce qui doit être vrai partout : rien ne déborde, le titre est bien un titre géant. */
 function controlerBase(m, nom, { tailleMin = 44, policeAbsente = false } = {}) {
   verifier(!m.absent, `${nom} : pas de titre géant dans l'en-tête`);
@@ -99,6 +194,9 @@ function controlerBase(m, nom, { tailleMin = 44, policeAbsente = false } = {}) {
   verifier(m.casse === "uppercase" && m.graisse === "900", `${nom} : le titre n'est pas en capitales grasses (${m.casse}, ${m.graisse})`);
   if (!policeAbsente) verifier(/^"?Barlow Condensed/.test(m.police) && m.policeChargee, `${nom} : la police du titre n'est pas chargée (${m.police.slice(0, 30)})`);
   verifier(m.lignes.length >= 1 && m.lignes.at(-1).rouge && m.lignes.slice(0, -1).every((l) => !l.rouge), `${nom} : seule la dernière ligne doit être rouge`);
+  verifier(m.sousTitre === null || m.sousTitre === "rgb(245, 245, 247)", `${nom} : le sous-titre n'est pas en blanc cassé (${m.sousTitre}) ; le rouge est réservé à la dernière ligne du titre`);
+  // Téléphone tenu couché : le titre ne doit pas remplir l'écran à lui seul
+  if (m.paysage && m.hauteur <= 480 && m.hauteur >= 300) verifier(m.hauteurTitre <= 0.6 * m.hauteur, `${nom} : le titre occupe ${Math.round((100 * m.hauteurTitre) / m.hauteur)} % de la hauteur d'un écran couché (60 % au plus)`);
   for (const l of m.lignes) {
     for (const b of l.boites) {
       verifier(b.g >= -0.5 && b.d <= m.largeur + 0.5, `${nom} : une ligne du titre sort de l'écran (${Math.round(Math.max(b.d - m.largeur, -b.g))} px)`);
@@ -114,7 +212,7 @@ function controlerComposition(m, nom) {
     verifier(rangs.size === 1, `${nom} : la ligne ${i + 1} du titre se replie sur ${rangs.size} lignes`);
     for (const b of l.boites) verifier(b.d <= m.contenu.d + 0.5, `${nom} : la ligne ${i + 1} dépasse la largeur du contenu de ${Math.round(b.d - m.contenu.d)} px`);
   }
-  verifier(m.titre.ht <= 0.42 * m.hauteur, `${nom} : le titre occupe ${Math.round((100 * m.titre.ht) / m.hauteur)} % de la hauteur d'écran (42 % au plus)`);
+  verifier(m.hauteurTitre <= 0.42 * m.hauteur, `${nom} : le titre occupe ${Math.round((100 * m.hauteurTitre) / m.hauteur)} % de la hauteur d'écran (42 % au plus)`);
   const plusLongue = Math.max(...m.lignes.flatMap((l) => l.boites.map((b) => b.d - b.g)));
   const plafonnee = Math.abs(m.taille - 300) < 1 || Math.abs(m.taille - (0.4 * m.hauteur) / m.nombre) < 1;
   verifier(plafonnee || plusLongue >= 0.88 * m.contenu.l, `${nom} : la ligne la plus longue ne remplit que ${Math.round((100 * plusLongue) / m.contenu.l)} % de la largeur`);
@@ -129,6 +227,12 @@ function controlerComposition(m, nom) {
     const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, ...options });
     const page = await contexte.newPage();
     page.setDefaultTimeout(30000);
+    if (RETIRER) {
+      await page.route(/\.css(\?|$)/, async (route) => {
+        const reponse = await route.fetch();
+        await route.fulfill({ response: reponse, body: muter(await reponse.text()) });
+      });
+    }
     return { contexte, page };
   };
   const adresse = (nom) => `${URL_SITE}${nom}.html`;
@@ -178,7 +282,7 @@ function controlerComposition(m, nom) {
       const { contexte, page } = await ouvrir(l, h);
       await page.route(/\.css(\?|$)/, async (route) => {
         const reponse = await route.fetch();
-        const css = (await reponse.text()).replace(/\b(min|max|clamp)\(/g, "inconnu-$1(");
+        const css = muter(await reponse.text()).replace(/\b(min|max|clamp)\(/g, "inconnu-$1(");
         await route.fulfill({ response: reponse, body: css });
       });
       for (const nom of PAGES) {
@@ -188,7 +292,9 @@ function controlerComposition(m, nom) {
         const ou = `${nom} ${l}×${h} ancien navigateur`;
         verifier(!m.absent, `${ou} : pas de titre géant`);
         if (m.absent) continue;
-        verifier(m.taille >= 32, `${ou} : titre de ${Math.round(m.taille)} px (32 au moins)`);
+        // La taille de secours est 13 % de la largeur de l'écran : ni la taille par défaut du navigateur, ni rien d'autre
+        verifier(Math.abs(m.taille - 0.13 * l) <= 1.5, `${ou} : titre de ${Math.round(m.taille)} px (${Math.round(0.13 * l)} attendus, soit 13 % de la largeur)`);
+        verifier(m.defilementH <= 0, `${ou} : la page défile horizontalement (${m.defilementH} px)`);
         for (const ligne of m.lignes) for (const b of ligne.boites) verifier(b.d <= m.largeur + 0.5, `${ou} : une ligne du titre sort de l'écran (${Math.round(b.d - m.largeur)} px)`);
       }
       await contexte.close();
@@ -248,6 +354,84 @@ function controlerComposition(m, nom) {
       }
       await contexte.close();
     }
+  }
+
+  // H. Les rangées du titre ne se touchent pas : ni un accent avec la ligne du dessus, ni une cédille avec celle du dessous
+  if (SERIES.includes("H")) {
+    for (const [l, h] of [[1920, 1080], [1280, 800], [820, 1180], [390, 844], [320, 568]]) {
+      const { contexte, page } = await ouvrir(l, h, { deviceScaleFactor: 2 });
+      for (const nom of PAGES) {
+        await page.goto(adresse(nom), { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        const ecarts = await ecartsEntreRangees(page);
+        verifier(ecarts.length >= 1, `${nom} ${l}×${h} : une seule rangée de titre, rien à comparer`);
+        for (const [i, ecart] of ecarts.entries()) {
+          if (ecart === null) continue; // aucune colonne commune aux deux rangées
+          verifier(ecart >= ECART_MIN, `${nom} ${l}×${h} : les rangées ${i + 1} et ${i + 2} du titre se touchent presque (${ecart.toFixed(3)} em d'écart, ${ECART_MIN} au moins)`);
+        }
+      }
+      // Un titre long dont les rangées repliées portent des accents (cas qu'aucun titre actuel ne présente)
+      if (l <= 400) {
+        await page.goto(adresse(PAGES[0]), { waitUntil: "load" });
+        await page.evaluate(() => {
+          const lignes = document.querySelectorAll(".page-hero .titre-geant__ligne");
+          lignes[0].textContent = "Les élèves ont déjà été évalués";
+          lignes[0].style.removeProperty("--air");
+        });
+        await page.evaluate(() => document.fonts.ready);
+        const ecarts = (await ecartsEntreRangees(page)).slice(0, 2);
+        verifier(ecarts.length === 2, `rangées repliées et accentuées ${l}×${h} : le titre d'essai ne s'est pas replié en trois rangées`);
+        for (const ecart of ecarts) {
+          if (ecart !== null) verifier(ecart >= ECART_MIN, `rangées repliées et accentuées ${l}×${h} : un accent touche presque la rangée du dessus (${ecart.toFixed(3)} em d'écart, ${ECART_MIN} au moins)`);
+        }
+      }
+      await contexte.close();
+    }
+  }
+
+  // I. À l'impression (où les fonds ne sont pas imprimés), la dernière ligne reste écrite, en rouge
+  if (SERIES.includes("I")) {
+    const { contexte, page } = await ouvrir(1280, 800);
+    for (const nom of PAGES) {
+      await page.goto(adresse(nom), { waitUntil: "load" });
+      await page.emulateMedia({ media: "print" });
+      const style = await page.evaluate(() => {
+        const s = getComputedStyle(document.querySelector(".page-hero .titre-geant__ligne--rouge"));
+        return { couleur: s.color, remplissage: s.webkitTextFillColor, fond: s.backgroundImage, animation: s.animationName };
+      });
+      verifier(style.couleur === "rgb(227, 6, 19)" && style.remplissage === "rgb(227, 6, 19)" && style.fond === "none", `${nom} à l'impression : la dernière ligne du titre ne s'imprime pas (couleur ${style.couleur}, fond ${style.fond.slice(0, 20)})`);
+      await page.emulateMedia({ media: "screen" });
+    }
+    await contexte.close();
+  }
+
+  // J. Une cédille dans la ligne rouge est peinte en entier, comme dans une ligne blanche
+  if (SERIES.includes("J")) {
+    const { contexte, page } = await ouvrir(1280, 800, { deviceScaleFactor: 2 });
+    await page.goto(adresse(PAGES[0]), { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(2700);
+    const zones = await page.evaluate(() => {
+      const titre = document.querySelector(".page-hero h1.titre-geant");
+      const corps = parseFloat(getComputedStyle(titre).fontSize);
+      const lignes = [titre.querySelector(".titre-geant__ligne"), titre.querySelector(".titre-geant__ligne--rouge")];
+      for (const ligne of lignes) ligne.textContent = "ÇÇÇ";
+      return lignes.map((ligne) => {
+        const b = ligne.getBoundingClientRect();
+        const haut = b.top + parseFloat(getComputedStyle(ligne).paddingTop);
+        // du milieu des capitales jusqu'à 0,25 em sous la ligne : la cédille est dedans
+        return { x: b.left, y: haut + 0.5 * corps + scrollY, width: 1.6 * corps, height: (0.92 - 0.5 + 0.25) * corps, pied: (0.92 - 0.5) * corps };
+      });
+    });
+    const dpr = 2;
+    const descentes = [];
+    for (const [i, zone] of zones.entries()) {
+      const masque = await encre(page, await page.screenshot({ clip: zone, fullPage: true }), i === 0 ? "blanche" : "rouge");
+      descentes.push(masque.plusBas / dpr - zone.pied); // de combien l'encre descend sous la ligne, en px
+    }
+    verifier(descentes[0] > 3, `cédille : la ligne blanche de référence n'en montre pas (${descentes[0].toFixed(1)} px sous la ligne)`);
+    verifier(Math.abs(descentes[0] - descentes[1]) <= 1.2, `cédille dans la ligne rouge : coupée (elle descend de ${descentes[1].toFixed(1)} px sous la ligne, contre ${descentes[0].toFixed(1)} px dans une ligne blanche)`);
+    await contexte.close();
   }
 
   await navigateur.close();

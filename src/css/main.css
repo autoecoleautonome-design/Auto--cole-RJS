@@ -356,22 +356,25 @@ html:not(.js) .hero__jalons { display: none; }
      de défilement du navigateur) ;
    - le bloc ne dépasse pas 40 % de la hauteur de l'écran (--n = nombre de lignes) ;
    - 300 px au plus.
-   En dessous d'une taille plancher, on ne réduit plus : les lignes se replient (téléphones). */
+   En dessous d'une taille plancher, on ne réduit plus : les lignes se replient (téléphones).
+   Ce plancher dépend aussi de la hauteur, pour qu'un titre ne remplisse pas l'écran d'un téléphone couché. */
 @supports (font-size: clamp(1px, 2vw, 3px)) {
   .titre-geant {
     --titre-w: min(100vw - 2 * var(--gutter) - 18px, var(--maxw));
-    --titre-plancher: clamp(2.75rem, 13.5vw, 5rem);
+    --titre-plancher: clamp(2.75rem, min(13.5vw, 14vh), 5rem);
     font-size: max(var(--titre-plancher), min(var(--titre-w) * 0.97 / var(--l, 8), 40vh / var(--n, 2), 300px));
   }
 }
-.titre-geant__ligne { display: block; }
-/* Une ligne dont une capitale porte un accent (É, À…) a besoin d'un peu d'air sous la ligne du dessus.
-   La classe est posée à la construction du site (src/build/titres.js). */
-.titre-geant__ligne--accent { margin-top: 0.1em; }
+/* --air : l'espace ajouté au-dessus d'une ligne quand un accent (É, À…), une cédille ou une virgule
+   toucherait la ligne voisine. Il est calculé à la construction du site (src/build/titres.js). */
+.titre-geant__ligne { display: block; margin-top: var(--air, 0em); }
+/* Quand les lignes se replient (écrans étroits), le calcul ne sait plus quelle lettre est sous quelle
+   autre : un interligne un peu plus large protège toutes les rangées. */
+@media (max-width: 1023px) { .titre-geant { line-height: 0.98; } }
 /* La dernière ligne : le rouge y monte comme un liquide, une fois, au chargement de la page
    (la même vague que le titre de l'accueil ; elle part de sous le bloc, quelle que soit sa hauteur). */
-.titre-geant__ligne--rouge { color: var(--rouge); padding-block: 0.14em 0.05em; margin-block: -0.14em -0.05em; }
-.titre-geant__ligne--rouge.titre-geant__ligne--accent { margin-top: -0.04em; } /* -0.14em + 0.1em d'air */
+/* Le fond qui peint les lettres déborde de 0,14 em en haut et en bas, pour couvrir accents et cédilles. */
+.titre-geant__ligne--rouge { color: var(--rouge); padding-block: 0.14em; margin-block: calc(-0.14em + var(--air, 0em)) -0.14em; }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .titre-geant__ligne--rouge {
     color: transparent;
@@ -385,6 +388,11 @@ html:not(.js) .hero__jalons { display: none; }
 }
 @keyframes titre-monte { from { background-position-y: calc(100% + 6em), 0; } to { background-position-y: -0.4em, 0; } }
 @media (prefers-reduced-motion: reduce) { .titre-geant__ligne--rouge { animation: none; } }
+/* À l'impression, les fonds ne sont pas imprimés : le rouge des titres (pages et accueil) redevient
+   une simple couleur de texte, sinon le mot disparaît de la feuille. */
+@media print {
+  .titre-geant__ligne--rouge, .hero__accent { color: var(--rouge) !important; background: none !important; animation: none !important; }
+}
 
 .page-hero__sous-titre { margin: clamp(1rem, 2.6vh, 1.7rem) 0 0; max-width: none; font: 600 clamp(1.15rem, 2vw, 1.6rem)/1.25 var(--font-display); letter-spacing: -0.025em; color: #f5f5f7; }
 .page-hero .lead { margin: 0.7rem 0 0; color: var(--gris-clair); }

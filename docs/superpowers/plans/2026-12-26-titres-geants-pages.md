@@ -68,7 +68,7 @@
 **Interfaces:**
 - Produces:
   - `largeurLigne(texte: string, table = TABLE): number` — largeur en em du texte mis en capitales (`toLocaleUpperCase("fr")`), somme des largeurs de `table.chasses`, `table.defaut` pour un caractère inconnu, moins `0.012` par caractère (interlettrage du titre).
-  - `habillerTitres(html: string, table = TABLE): string` — pour chaque `<h1 class="titre-geant…">`, ajoute `style="--l:<largeur de la ligne la plus longue, 2 décimales>;--n:<nombre de lignes>"`. Une ligne = un `<span class="titre-geant__ligne…">`. Entités `&amp;`, `&nbsp;`, `&#39;` décodées avant mesure. Les autres `h1` ne changent pas. Idempotent. Ajoute aussi la classe `titre-geant__ligne--accent` aux lignes, hors la première, dont une capitale porte un accent au-dessus (É, À…) : le style leur donne 0,1 em d'air (ajout décidé en cours de tâche 2, voir le journal).
+  - `habillerTitres(html: string, table = TABLE): string` — pour chaque `<h1 class="titre-geant…">`, ajoute `style="--l:<largeur de la ligne la plus longue, 2 décimales>;--n:<nombre de lignes>"`. Une ligne = un `<span class="titre-geant__ligne…">`. Entités `&amp;`, `&nbsp;`, `&#39;` décodées avant mesure. Les autres `h1` ne changent pas. Idempotent. Pose aussi `--air` (espace à ajouter au-dessus, en em) sur les lignes, hors la première, quand un accent, une cédille ou une virgule toucherait la ligne voisine ; et arrête la construction si une ligne contient une balise ou une entité inconnue (ajouts décidés en tâche 2 puis à la relecture finale, voir le journal).
 
 - [ ] **Step 1: Écrire les tests** (`tests/titres.test.js`)
 

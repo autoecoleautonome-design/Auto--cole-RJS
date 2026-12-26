@@ -23,9 +23,12 @@ automatisent une partie du travail de l'agence.
   dans l'écran ; les trois phrases au défilement sont pilotées par `src/js/hero.js`.
 - **Pages intérieures : le même titre géant.** Chaque page (permis & tarifs, code, financements, inscription, planning,
   label, avis, contact, informations légales, page introuvable) ouvre sur son titre en très grandes capitales, découpé en
-  deux ou trois lignes ; la dernière est rouge et se remplit comme un liquide au chargement. La taille se règle toute
-  seule d'après le texte (`src/build/titres.js`, calcul testé) : pour changer un titre, il suffit de modifier ses lignes
-  dans la page. Pas de voiture ici : elle reste la signature de l'accueil.
+  deux ou trois lignes ; la dernière est rouge et se remplit comme un liquide au chargement. La taille, et l'espace entre
+  les lignes quand un accent ou une cédille toucherait la ligne voisine, se règlent tout seuls d'après le texte
+  (`src/build/titres.js`, calcul testé). Pour changer un titre, on modifie ses lignes dans la page ; une ligne ne contient
+  que du texte, et si le calcul ne sait pas la mesurer, la construction du site s'arrête avec un message plutôt que de
+  publier un titre à la mauvaise taille. Les titres s'impriment aussi (le rouge redevient une simple couleur).
+  Pas de voiture ici : elle reste la signature de l'accueil.
 - **Animation 3D** (Three.js) : une grande berline deux tons, noir brillant et rouge de la marque, modélisée entièrement par le code
   (`src/js/car.js`), avec l'enseigne « AUTO-ÉCOLE » sur le toit. Elle est rendue « détourée » (fond transparent, reflets de
   studio sur la peinture) ; le défilement de la page la fait tourner et elle suit un peu la souris (`src/js/hero3d.js`).
@@ -189,10 +192,18 @@ npx vite preview --port 4173
 node outils/verifier-accueil.cjs
 ```
 
-Même principe pour le titre géant des dix pages intérieures (13 tailles d'écran par page, et les mêmes cas difficiles) :
+Même principe pour le titre géant des dix pages intérieures (15 tailles d'écran par page, les mêmes cas difficiles, les
+lignes qui ne doivent pas se toucher, l'impression) :
 
 ```bash
 node outils/verifier-pages.cjs
+```
+
+Les mesures de la police des titres (largeur de chaque lettre, hauteur des accents et des cédilles) sont dans
+`src/build/chasses-barlow-900.json`. Elles ne se refont que si le fichier de police change :
+
+```bash
+node outils/mesurer-police.cjs
 ```
 
 Structure détaillée et règles : voir `CLAUDE.md`.
