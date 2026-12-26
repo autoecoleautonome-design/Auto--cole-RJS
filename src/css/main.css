@@ -338,22 +338,65 @@ html:not(.js) .hero__jalons { display: none; }
 .section--dark .section__head p { color: var(--gris-clair); }
 .section__head .link-arrow { font-size: 1.1rem; }
 
-/* En-tête des pages intérieures */
-.page-hero { background: var(--noir); color: #f5f5f7; padding-block: clamp(90px, 14vw, 170px) clamp(56px, 8vw, 96px); text-align: center; }
-.page-hero .container { display: flex; flex-direction: column; align-items: center; }
-.panneau { display: block; }
-.panneau h1 { margin: 0; max-width: 16ch; }
-.panneau p { margin: 0.8rem auto 0; font: 600 clamp(1.15rem, 2vw, 1.6rem) var(--font-display); letter-spacing: -0.025em; color: var(--rouge-vif); }
-.page-hero .lead { margin: 1.4rem auto 0; color: var(--gris-clair); text-align: center; }
-.breadcrumb { font-size: 0.8rem; margin-bottom: 1.4rem; color: var(--gris-clair); }
+/* --- En-tête des pages intérieures : le titre géant de l'accueil, sans la voiture ---- */
+.page-hero { background: var(--noir); color: #f5f5f7; padding-block: clamp(28px, 5vh, 60px) clamp(44px, 6.5vw, 80px); }
+.breadcrumb { font-size: 0.8rem; margin: 0 0 clamp(0.9rem, 2.6vh, 2rem); max-width: none; color: var(--gris-clair); }
 .breadcrumb a { color: var(--gris-clair); }
+
+/* Le titre : capitales condensées, une ligne par <span>, la dernière en rouge. */
+.titre-geant {
+  margin: 0; max-width: none;
+  font-family: var(--font-geant); font-weight: 900; line-height: 0.92; letter-spacing: -0.012em; text-transform: uppercase;
+  font-size: 13vw; /* navigateurs qui ne connaissent pas min(), max() ni clamp() */
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+/* Sa taille est la plus grande qui respecte trois limites :
+   - sa ligne la plus longue tient dans la largeur du contenu (--l, sa largeur en « em », est
+     calculé à la construction du site d'après le texte : src/build/titres.js ; 18 px = la barre
+     de défilement du navigateur) ;
+   - le bloc ne dépasse pas 40 % de la hauteur de l'écran (--n = nombre de lignes) ;
+   - 300 px au plus.
+   En dessous d'une taille plancher, on ne réduit plus : les lignes se replient (téléphones). */
+@supports (font-size: clamp(1px, 2vw, 3px)) {
+  .titre-geant {
+    --titre-w: min(100vw - 2 * var(--gutter) - 18px, var(--maxw));
+    --titre-plancher: clamp(2.75rem, 13.5vw, 5rem);
+    font-size: max(var(--titre-plancher), min(var(--titre-w) * 0.97 / var(--l, 8), 40vh / var(--n, 2), 300px));
+  }
+}
+.titre-geant__ligne { display: block; }
+/* Une ligne dont une capitale porte un accent (É, À…) a besoin d'un peu d'air sous la ligne du dessus.
+   La classe est posée à la construction du site (src/build/titres.js). */
+.titre-geant__ligne--accent { margin-top: 0.1em; }
+/* La dernière ligne : le rouge y monte comme un liquide, une fois, au chargement de la page
+   (la même vague que le titre de l'accueil ; elle part de sous le bloc, quelle que soit sa hauteur). */
+.titre-geant__ligne--rouge { color: var(--rouge); padding-block: 0.14em 0.05em; margin-block: -0.14em -0.05em; }
+.titre-geant__ligne--rouge.titre-geant__ligne--accent { margin-top: -0.04em; } /* -0.14em + 0.1em d'air */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .titre-geant__ligne--rouge {
+    color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 1500' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q50 0 100 30T200 30V1500H0Z' fill='%23e30613'/%3E%3C/svg%3E"), linear-gradient(#f5f5f7, #f5f5f7);
+    background-repeat: repeat-x, no-repeat;
+    background-size: 1.6em 6em, 100% 100%;
+    background-position: 0 -0.4em, 0 0;
+    -webkit-background-clip: text; background-clip: text;
+    animation: titre-monte 1.7s cubic-bezier(0.5, 0, 0.2, 1) 0.35s both, hero-vague 2.1s linear 0.35s both;
+  }
+}
+@keyframes titre-monte { from { background-position-y: calc(100% + 6em), 0; } to { background-position-y: -0.4em, 0; } }
+@media (prefers-reduced-motion: reduce) { .titre-geant__ligne--rouge { animation: none; } }
+
+.page-hero__sous-titre { margin: clamp(1rem, 2.6vh, 1.7rem) 0 0; max-width: none; font: 600 clamp(1.15rem, 2vw, 1.6rem)/1.25 var(--font-display); letter-spacing: -0.025em; color: #f5f5f7; }
+.page-hero .lead { margin: 0.7rem 0 0; color: var(--gris-clair); }
+.page-hero .lead + .small { margin: 0.9rem 0 0; }
 
 /* --- Grilles ------------------------------------------------------------ */
 .grid { display: grid; gap: clamp(14px, 2vw, 22px); }
 .grid--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .grid--3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
-.split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
-@media (max-width: 880px) { .split { grid-template-columns: 1fr; } }
+/* minmax(0, …) : une colonne ne s'élargit pas au-delà de l'écran à cause d'un contenu trop large. */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+@media (max-width: 880px) { .split { grid-template-columns: minmax(0, 1fr); } }
 
 /* --- Cartes ------------------------------------------------------------- */
 .fiche, .info {
@@ -780,7 +823,7 @@ html.js .reveal.is-visible { opacity: 1; transform: none; }
 .sigles dd { margin: 0; color: var(--gris); font-size: 0.95rem; }
 
 /* --- Sommaire des formations -------------------------------------------- */
-.sommaire { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 2rem 0 0; padding: 0; list-style: none; }
+.sommaire { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 2rem 0 0; padding: 0; list-style: none; }
 .sommaire li { margin: 0; }
 .sommaire a { display: inline-flex; flex-direction: column; align-items: center; padding: 0.7em 1.1em; border-radius: var(--r-md); background: rgba(255, 255, 255, 0.1); color: #f5f5f7; font-weight: 600; font-size: 0.9rem; line-height: 1.2; }
 .sommaire a small { color: var(--rouge-vif); font-weight: 700; font-size: 0.8rem; margin-top: 0.2rem; }

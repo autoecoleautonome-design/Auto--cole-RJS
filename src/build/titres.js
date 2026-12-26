@@ -25,13 +25,28 @@ export function largeurLigne(texte, table = TABLE) {
   return largeur;
 }
 
-/** Ajoute à chaque <h1 class="titre-geant"> les variables --l et --n dont son style a besoin. */
+const LIGNE = /<span\b[^>]*\bclass="([^"]*\btitre-geant__ligne\b[^"]*)"[^>]*>([\s\S]*?)<\/span>/g;
+/** Capitales qui portent un accent au-dessus (la cédille, sous la lettre, n'en fait pas partie). */
+const ACCENT_DESSUS = /[ÀÂÄÃÅÉÈÊËÎÏÌÍÔÖÒÓÕÙÛÜÚŸÝÑ]/;
+
+/**
+ * Prépare chaque <h1 class="titre-geant"> pour son style :
+ * - variables --l (ligne la plus longue, en em) et --n (nombre de lignes), dont dépend sa taille ;
+ * - classe « titre-geant__ligne--accent » sur les lignes, hors la première, dont une capitale porte
+ *   un accent : le style leur donne un peu d'air pour que l'accent ne touche pas la ligne du dessus.
+ */
 export function habillerTitres(html, table = TABLE) {
   return html.replace(/<h1\b([^>]*\bclass="[^"]*\btitre-geant\b[^"]*"[^>]*)>([\s\S]*?)<\/h1>/g, (_, attributs, contenu) => {
-    const lignes = [...contenu.matchAll(/<span\b[^>]*\bclass="[^"]*\btitre-geant__ligne\b[^"]*"[^>]*>([\s\S]*?)<\/span>/g)].map((m) => m[1]);
+    const lignes = [...contenu.matchAll(LIGNE)].map((m) => m[2]);
     const textes = (lignes.length ? lignes : [contenu]).map((l) => enTexte(l).trim());
     const largeur = Math.max(...textes.map((t) => largeurLigne(t, table)));
     const propres = attributs.replace(/\s*style="--l:[^"]*"/, "");
-    return `<h1${propres} style="--l:${largeur.toFixed(2)};--n:${textes.length}">${contenu}</h1>`;
+    let rang = 0;
+    const aere = contenu.replace(LIGNE, (span, classes, texte) => {
+      const accentuee = rang++ > 0 && ACCENT_DESSUS.test(enTexte(texte).toLocaleUpperCase("fr"));
+      if (!accentuee || /\btitre-geant__ligne--accent\b/.test(classes)) return span;
+      return span.replace(`class="${classes}"`, `class="${classes} titre-geant__ligne--accent"`);
+    });
+    return `<h1${propres} style="--l:${largeur.toFixed(2)};--n:${textes.length}">${aere}</h1>`;
   });
 }
