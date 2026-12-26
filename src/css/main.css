@@ -682,6 +682,15 @@ li { margin-bottom: 0.35em; }
 .copilote__form .btn { padding: 0.7rem 1.1rem; }
 .copilote__legal { margin: 0; padding: 0 1.1rem 0.9rem; font-size: 0.68rem; color: var(--gris); }
 @media (max-width: 520px) { .copilote__label { display: none; } .copilote__fab { padding: 0.5rem; } }
+/* Téléphone, page d'accueil : le bouton rond resterait posé sur la voiture de la photo. Il attend donc en
+   retrait, et apparaît dès que la bande d'informations est montée à sa hauteur (chat.js lui donne alors
+   la classe est-degage) ; une fois ouvert, il reste là. Sans :has(), le navigateur ignore cette règle :
+   le bouton est simplement toujours visible. */
+@media (max-width: 520px) {
+  body:has(.hero__fiche) .copilote:not(.est-degage) .copilote__fab:not([aria-expanded="true"]) { opacity: 0; visibility: hidden; transform: translateY(10px); }
+  .copilote__fab { transition: transform 0.25s var(--ease), opacity 0.25s, visibility 0.25s; }
+}
+@media (max-width: 520px) and (prefers-reduced-motion: reduce) { .copilote__fab { transition: none; } }
 
 /* --- Divers ------------------------------------------------------------- */
 .prose { max-width: 760px; }

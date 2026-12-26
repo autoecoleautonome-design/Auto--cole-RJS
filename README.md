@@ -13,8 +13,9 @@ automatisent une partie du travail de l'agence.
 ## Le site
 
 - **Style** inspiré des pages produit Apple et de Spotify : grande typographie (Inter / Inter Tight), fonds noirs et gris
-  clair, cartes très arrondies, navigation en verre dépoli, boutons pilule. **Tout est en rouge et noir**, les couleurs
-  du logo (`public/images/marque/`, logo rouge en version claire et sombre) : aucune autre couleur d'accent.
+  clair, cartes très arrondies, navigation en verre dépoli, boutons pilule. **Les accents sont en rouge et noir**, les
+  couleurs du logo (`public/images/marque/`, logo rouge en version claire et sombre) : aucune autre couleur d'accent.
+  Seule la photo du haut de l'accueil apporte son bleu de crépuscule.
 - **Haut de l'accueil : la voiture de l'école au crépuscule.** La photo de la BMW Série 1 aux couleurs de l'auto-école
   (`public/images/site/hero-bmw.webp`, fournie par le gérant, non retouchée) occupe la droite ; à gauche, le titre
   « À vous le volant. » en très grandes capitales (Barlow Condensed, police libre hébergée sur le site dans
@@ -22,8 +23,10 @@ automatisent une partie du travail de l'agence.
   repères (formation, véhicule, boîte de vitesses, téléphone). Sur téléphone et écran debout : le texte, puis la voiture
   entière dessous (les deux pare-chocs, les roues, le marquage), puis la bande. Tout est du texte et des liens, sans
   script. La mise en page (`src/css/main.css`, bloc `.hero`) calcule la taille de la photo et du titre pour que, sur
-  ordinateur, tout tienne dans le premier écran sans que le texte passe sur la voiture ; la bande s'arrête avant le
-  bouton « Une question ? » du Copilote pour ne jamais cacher le téléphone.
+  ordinateur, tout tienne dans le premier écran (dès 510 px de haut) sans que le texte passe sur la voiture. Le bouton
+  du Copilote, fixé en bas à droite de l'écran, ne cache jamais le téléphone ni la voiture : sur ordinateur la bande
+  s'arrête avant lui ; sur téléphone les textes de la bande lui laissent un couloir, et il n'apparaît qu'une fois la
+  voiture dégagée (`src/js/chat.js`).
 - **Pages intérieures : le même titre géant.** Chaque page (permis & tarifs, code, financements, inscription, planning,
   label, avis, contact, informations légales, page introuvable) ouvre sur son titre en très grandes capitales, découpé en
   deux ou trois lignes ; la dernière est rouge et se remplit comme un liquide au chargement. La taille, et l'espace entre
@@ -178,11 +181,12 @@ npm test
 npm run build
 ```
 
-Le haut de l'accueil se contrôle dans un vrai navigateur : une trentaine de tailles d'écran (rien ne déborde, la voiture
-est entière, aucun texte ne passe dessus, la bande ne cache pas les roues, le bouton du Copilote ne cache pas la bande,
-tout tient dans le premier écran sur ordinateur), puis les cas difficiles : police ou photo absente, zoom à 400 %,
-animations réduites, impression, sans JavaScript. À relancer après toute retouche du haut de page ; il faut Playwright,
-présent dans les sessions Claude :
+Le haut de l'accueil se contrôle dans un vrai navigateur : une quarantaine de tailles d'écran (rien ne déborde, la
+voiture est entière et se voit comme dans le fichier de la photo, aucun texte ne passe dessus, aucun bloc n'empiète sur
+un autre, la bande ne cache pas les roues, tout tient dans le premier écran sur ordinateur), puis les cas difficiles :
+police ou photo absente, zoom à 400 %, animations réduites, impression, sans JavaScript, barre de défilement classique,
+texte agrandi à 150 %, contraste réel des textes sur la photo, bouton du Copilote pendant le défilement sur téléphone.
+À relancer après toute retouche du haut de page ; il faut Playwright, présent dans les sessions Claude :
 
 ```bash
 npx vite preview --port 4173

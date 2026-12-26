@@ -8,7 +8,7 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node outils/verifier-accueil.cjs [adresse] [séries]
 //
-// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJKLM)
+// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJKLMNO)
 // Pour n'essayer que certaines tailles : FENETRES="800x500,500x500" node outils/verifier-accueil.cjs … A
 // Pour vérifier qu'il sait échouer, on peut lui faire abîmer le style : CSS_AJOUTER='.hero__fiche{margin-top:-60px}' node …
 // Pour voir les mesures de contraste une par une : DETAIL=1 node outils/verifier-accueil.cjs … M
@@ -17,7 +17,7 @@
 const { chromium } = require("playwright");
 
 const URL_SITE = process.argv[2] || "http://localhost:4173/";
-const SERIES = (process.argv[3] || "ABCDEFGHIJKLM").toUpperCase();
+const SERIES = (process.argv[3] || "ABCDEFGHIJKLMNO").toUpperCase();
 
 // Tailles de fenêtre réelles : écrans d'ordinateur courants (navigateur ouvert), tablettes, téléphones,
 // puis quelques formats inhabituels (fenêtre très basse, carrée, écran ultra-large).
@@ -26,11 +26,25 @@ const FENETRES = process.env.FENETRES ? process.env.FENETRES.split(",").map((t) 
   [1280, 720], [1280, 800], [1024, 768], [820, 1180], [768, 1024], [600, 960], [430, 739], [390, 664], [390, 844],
   [360, 640], [344, 750], [320, 568], [740, 360], [844, 390], [667, 375], [568, 320],
   [800, 500], [600, 490], [1024, 520], [500, 500], [1280, 560], [3440, 1300],
+  // aux limites de ce qui est garanti : fenêtres couchées de 510 px de haut (dessous, le haut de page peut
+  // dépasser un peu de l'écran), téléphones juste assez hauts pour montrer la voiture entière
+  [1008, 510], [1100, 510], [1274, 510], [861, 510], [1008, 480],
+  [320, 573], [350, 604], [412, 669], [480, 740],
 ];
+// À partir de cette hauteur de fenêtre, en écran couché, tout le haut de page tient dans le premier écran.
+const HAUTEUR_PREMIER_ECRAN = 510;
+// Sur téléphone tenu debout, la voiture entière se voit sans défiler dès que l'écran est assez haut pour sa
+// largeur. Mesuré de 320 à 520 px de large (la plus petite hauteur qui montre les roues) : 566 px à 320 de
+// large, 640 px à 390, 682 px à 430. La règle demande cinq à sept pixels de plus.
+const hauteurPourVoirLaVoiture = (largeur) => 1.05 * largeur + 236;
 
 // Où se trouve la voiture dans la photo fournie, en fractions de sa largeur et de sa hauteur :
 // du pare-chocs avant (36 %) à l'arrière (96 %), du toit (36 %) au bas des roues (80 %).
 const VOITURE = { g: 0.36, d: 0.96, h: 0.36, b: 0.8 };
+
+// Écart moyen toléré entre la voiture affichée et le fichier de la photo (0 à 255 par couleur). Affichée
+// normalement, elle mesure moins de 4 ; masquée, effacée, assombrie ou déformée, plus de 20.
+const ECART_VOITURE_MAX = 10;
 
 const echecs = [];
 let controles = 0;
@@ -57,7 +71,8 @@ const mesurer = (VOITURE) => {
     largeur: document.documentElement.clientWidth,
     hauteur: innerHeight,
     defilementH: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    empile: matchMedia("(max-width: 760px), (max-aspect-ratio: 1/1)").matches,
+    // écran couché assez large : texte à gauche, voiture à droite (la même condition que dans main.css) ; sinon empilé
+    empile: !matchMedia("(min-width: 761px) and (min-aspect-ratio: 1001/1000)").matches,
     hero: rect(hero),
     photo: p,
     photoChargee: photo.complete && photo.naturalWidth === 1586,
@@ -71,6 +86,24 @@ const mesurer = (VOITURE) => {
     fiche: hero.querySelector(".hero__fiche") ? rect(hero.querySelector(".hero__fiche")) : null,
     valeurs: [...hero.querySelectorAll(".hero__fiche dd")].map((dd) => ({ texte: boites(dd), case: rect(dd.parentElement) })),
     copilote: q(".copilote__fab") ? rect(q(".copilote__fab")) : null,
+    // Ce qui doit rester pleinement visible : la photo et ce qui la contient, les textes, la bande
+    voiles: [[".hero", hero], [".hero__scene", hero.querySelector(".hero__scene")], [".hero__decor", hero.querySelector(".hero__decor")], [".hero__photo", photo],
+      [".hero__texte", hero.querySelector(".hero__texte")], [".hero__repere", hero.querySelector(".hero__repere")], ["h1", titre], [".hero__accroche", hero.querySelector(".hero__accroche")],
+      [".hero__actions", hero.querySelector(".hero__actions")], [".hero__fiche", hero.querySelector(".hero__fiche")]]
+      .filter(([, el]) => el).map(([nom, el]) => { const s = getComputedStyle(el); return { nom, opacite: parseFloat(s.opacity), visible: s.visibility === "visible" && s.display !== "none", filtre: s.filter, rognage: s.clipPath }; }),
+    // Chaque ligne du titre : sur combien de lignes d'écran elle s'affiche réellement
+    rangeesDuTitre: [...titre.querySelectorAll(".titre-geant__ligne")].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].filter((b) => b.width > 0).map((b) => Math.round(b.top))).size; }),
+    // Les blocs du haut de page, pour vérifier qu'aucun n'empiète sur un autre (le titre : sa boîte de mise
+    // en page, sans la marge de peinture de sa dernière ligne)
+    blocs: (() => {
+      const derniere = titre.querySelector(".titre-geant__ligne:last-child");
+      const t = rect(titre);
+      const liste = [["le repère", rect(hero.querySelector(".hero__repere"))], ["le titre", { ...t, b: t.b - (derniere ? parseFloat(getComputedStyle(derniere).paddingBottom) : 0) }], ["la phrase", rect(hero.querySelector(".hero__accroche"))]];
+      hero.querySelectorAll(".hero__actions a").forEach((a, i) => liste.push([`le bouton n° ${i + 1}`, rect(a)]));
+      if (hero.querySelector(".hero__fiche")) liste.push(["la bande d'informations", rect(hero.querySelector(".hero__fiche"))]);
+      hero.querySelectorAll(".hero__fiche > div").forEach((d, i) => liste.push([`la case n° ${i + 1} de la bande`, rect(d), "case"]));
+      return liste;
+    })(),
     ficheTextes: [...hero.querySelectorAll(".hero__fiche dt, .hero__fiche dd")].flatMap(boites),
     police: style.fontFamily,
     policeChargee: document.fonts.check('900 40px "Barlow Condensed"'),
@@ -110,6 +143,37 @@ async function couleurs(page, zone) {
     }
     return { rouge, blanc, clarte: somme / (3 * 255 * (px.length / 4)) };
   }, image.toString("base64"));
+}
+
+/**
+ * La voiture se voit-elle vraiment, telle qu'elle est sur la photo ? On photographie l'endroit de la page
+ * où elle doit être et on le compare, sur une grille de points, à la même zone du fichier de la photo.
+ * Rend l'écart moyen par couleur (0 : identique ; une voiture masquée, effacée ou assombrie dépasse 20).
+ */
+async function ecartVoiture(page) {
+  await page.addStyleTag({ content: ".copilote { visibility: hidden !important; }" });
+  const z = await page.evaluate((V) => {
+    const img = document.querySelector("section.hero .hero__photo");
+    const p = img.getBoundingClientRect();
+    const g = p.left + V.g * p.width + scrollX, d = p.left + V.d * p.width + scrollX, largeurPage = document.documentElement.clientWidth;
+    return { x: Math.max(0, g), y: p.top + V.h * p.height + scrollY, width: Math.min(largeurPage, d) - Math.max(0, g), height: (V.b - V.h) * p.height,
+      part: (Math.min(largeurPage, d) - Math.max(0, g)) / (d - g), debut: (Math.max(0, g) - g) / (d - g), src: img.currentSrc || img.src };
+  }, VOITURE);
+  if (!(z.width > 20 && z.height > 20 && z.y >= 0)) return { ecart: 255, raison: "la zone de la voiture est hors de la page" };
+  const vue = await page.screenshot({ clip: { x: z.x, y: z.y, width: z.width, height: z.height }, fullPage: true });
+  return page.evaluate(async ({ donnees, z, V }) => {
+    const charger = (u) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error("image illisible")); i.src = u; });
+    let vu, photo;
+    try { [vu, photo] = await Promise.all([charger("data:image/png;base64," + donnees), charger(z.src)]); } catch (e) { return { ecart: 255, raison: "le fichier de la photo ne se charge pas" }; }
+    const L = 72, H = 36;
+    const grille = (img, sx, sy, sl, sh) => { const t = document.createElement("canvas"); t.width = L; t.height = H; const x = t.getContext("2d"); x.drawImage(img, sx, sy, sl, sh, 0, 0, L, H); return x.getImageData(0, 0, L, H).data; };
+    const a = grille(vu, 0, 0, vu.width, vu.height);
+    const lv = (V.d - V.g) * photo.naturalWidth;
+    const b = grille(photo, V.g * photo.naturalWidth + z.debut * lv, V.h * photo.naturalHeight, z.part * lv, (V.b - V.h) * photo.naturalHeight);
+    let somme = 0;
+    for (let k = 0; k < a.length; k += 4) somme += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]);
+    return { ecart: somme / (L * H * 3) };
+  }, { donnees: vue.toString("base64"), z, V: VOITURE });
 }
 
 // Les textes du haut de page dont on mesure le contraste, avec le minimum exigé (règles d'accessibilité
@@ -208,7 +272,9 @@ const lignes = (boites) => {
 const croise = (a, b, marge = 2) => a.g < b.d - marge && a.d > b.g + marge && a.h < b.b - marge && a.b > b.h + marge;
 
 /** Ce qui doit être vrai à toutes les tailles. */
-function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteAgrandi = false, tailleMin = 44 } = {}) {
+// Le titre ne descend jamais sous cette taille (en pixels) : en dessous, ses lignes se replient.
+const TITRE_MIN = 44;
+function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteAgrandi = false } = {}) {
   // Avec la police de secours (plus large, le titre se replie) ou un texte agrandi par le visiteur,
   // on n'exige plus que tout tienne dans le premier écran : seulement que rien ne se chevauche ni ne déborde
   const premierEcran = !policeAbsente && !texteAgrandi;
@@ -216,6 +282,18 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
   if (m.absent) return false;
   verifier(m.defilementH <= 0, `${nom} : la page défile horizontalement (${m.defilementH} px)`);
   if (!photoAbsente) verifier(m.photoChargee, `${nom} : la photo de la voiture n'est pas chargée`);
+  // La photo garde ses proportions (1586 × 992), et rien n'est rendu transparent, caché, filtré ou rogné
+  verifier(Math.abs(m.photo.l / m.photo.ht - 1586 / 992) < 0.01, `${nom} : la photo est déformée (${(m.photo.l / m.photo.ht).toFixed(3)} de large pour 1 de haut, au lieu de 1,599)`);
+  for (const v of m.voiles) {
+    verifier(v.visible && v.opacite > 0.99, `${nom} : « ${v.nom} » est caché ou en partie transparent (opacité ${v.opacite})`);
+    verifier(v.filtre === "none" && v.rognage === "none", `${nom} : « ${v.nom} » est filtré ou rogné (${v.filtre !== "none" ? v.filtre : v.rognage})`);
+  }
+  // Aucun bloc du haut de page n'empiète sur un autre (les cases de la bande : entre elles seulement)
+  for (let i = 0; i < m.blocs.length; i++) for (let j = i + 1; j < m.blocs.length; j++) {
+    const [na, a, ta] = m.blocs[i], [nb, b, tb] = m.blocs[j];
+    if ((ta === "case") !== (tb === "case")) continue;
+    verifier(!croise(a, b, 1), `${nom} : ${na} et ${nb} se chevauchent`);
+  }
 
   // La voiture : entière en largeur (les deux pare-chocs), jamais sous un texte, roues au-dessus de la bande
   verifier(m.voiture.g >= -1 && m.voiture.d <= m.largeur + 1, `${nom} : la voiture est coupée par le bord de l'écran (de ${Math.round(Math.max(-m.voiture.g, m.voiture.d - m.largeur))} px)`);
@@ -235,6 +313,7 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
     verifier(m.fiche.g >= -0.6 && m.fiche.d <= m.largeur + 0.6 && m.fiche.b <= m.hero.b + 1, `${nom} : la bande d'informations sort du haut de page`);
     verifier(m.valeurs.length === 4, `${nom} : la bande n'a pas ses quatre informations`);
     for (const v of m.valeurs) {
+      verifier(v.texte.length >= 1, `${nom} : une information de la bande n'est pas affichée`);
       for (const b of v.texte) verifier(b.g >= v.case.g - 0.6 && b.d <= v.case.d + 0.6, `${nom} : une information dépasse de sa case dans la bande (${Math.round(b.d - v.case.d)} px)`);
       if (!policeAbsente && !texteAgrandi) verifier(lignes(v.texte) === 1, `${nom} : une information de la bande passe sur ${lignes(v.texte)} lignes`);
     }
@@ -248,7 +327,9 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
   }
 
   // Le titre : celui du site, en très grand, dernière ligne rouge
-  verifier(m.corps >= tailleMin - 0.5, `${nom} : titre trop petit (${Math.round(m.corps)} px, ${tailleMin} au moins)`);
+  verifier(m.corps >= TITRE_MIN - 0.5, `${nom} : titre trop petit (${Math.round(m.corps)} px, ${TITRE_MIN} au moins)`);
+  // Avec sa police, chacune des deux lignes du titre tient sur une seule ligne d'écran
+  if (!policeAbsente && !texteAgrandi) verifier(m.rangeesDuTitre.every((n) => n === 1), `${nom} : une ligne du titre se replie (${m.rangeesDuTitre.join(" + ")} lignes d'écran au lieu de 1 + 1)`);
   verifier(m.casse === "uppercase" && m.graisse === "900", `${nom} : le titre n'est pas en capitales grasses`);
   if (!policeAbsente) verifier(/^"?Barlow Condensed/.test(m.police) && m.policeChargee, `${nom} : la police du titre n'est pas chargée`);
   verifier(m.lignes.length === 2 && !m.lignes[0].rouge && m.lignes[1].rouge, `${nom} : le titre doit avoir deux lignes, la seconde rouge`);
@@ -258,12 +339,12 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
     const basDuTexte = Math.max(...m.textes.flatMap(([, boites]) => boites.map((b) => b.b)));
     verifier(m.voiture.h >= basDuTexte - 2, `${nom} : la voiture n'est pas sous le texte (elle commence ${Math.round(basDuTexte - m.voiture.h)} px trop haut)`);
     // Sur un téléphone tenu debout, la voiture entière se voit sans faire défiler
-    if (premierEcran && m.hauteur >= 1.6 * m.largeur) verifier(m.voiture.b <= m.hauteur, `${nom} : les roues sont sous le bas de l'écran (${Math.round(m.voiture.b - m.hauteur)} px)`);
+    if (premierEcran && m.hauteur >= hauteurPourVoirLaVoiture(m.largeur)) verifier(m.voiture.b <= m.hauteur, `${nom} : les roues sont sous le bas de l'écran (${Math.round(m.voiture.b - m.hauteur)} px)`);
   } else {
     // Écran couché : le texte à gauche de la voiture, et tout dans le premier écran
     const droiteDuTexte = Math.max(...m.textes.flatMap(([, boites]) => boites.map((b) => b.d)));
     verifier(droiteDuTexte <= m.voiture.g + 1, `${nom} : le texte n'est pas à gauche de la voiture (il dépasse de ${Math.round(droiteDuTexte - m.voiture.g)} px)`);
-    if (premierEcran && m.hauteur >= 480) verifier(m.hero.b <= m.hauteur + 1, `${nom} : le haut de page ne tient pas dans le premier écran (il dépasse de ${Math.round(m.hero.b - m.hauteur)} px)`);
+    if (premierEcran && m.hauteur >= HAUTEUR_PREMIER_ECRAN) verifier(m.hero.b <= m.hauteur + 1, `${nom} : le haut de page ne tient pas dans le premier écran (il dépasse de ${Math.round(m.hero.b - m.hauteur)} px)`);
     if (m.largeur >= 1300 && m.logo && m.textes[0][1].length) {
       verifier(Math.abs(m.textes[0][1][0].g - m.logo.g) <= 2, `${nom} : le texte n'est pas aligné sur le logo du menu (écart de ${Math.round(m.textes[0][1][0].g - m.logo.g)} px)`);
     }
@@ -304,12 +385,19 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
       await charger(page);
       const m = await page.evaluate(mesurer, VOITURE);
       const nom = `${l}×${h}`;
-      if (controler(m, nom) && ((l === 1280 && h === 800) || (l === 390 && h === 844))) {
+      const ok = controler(m, nom);
+      if (ok && ((l === 1280 && h === 800) || (l === 390 && h === 844))) {
         // Une fois le rouge monté : la seconde ligne est rouge, la première blanche
         await page.waitForTimeout(2700);
         const [blanche, rouge] = [await couleurs(page, m.lignes[0].zone), await couleurs(page, m.lignes[1].zone)];
         verifier(blanche.blanc > 300 && blanche.rouge === 0, `${nom} : la première ligne du titre n'est pas blanche (${blanche.blanc} points blancs, ${blanche.rouge} rouges)`);
         verifier(rouge.rouge > 300 && rouge.blanc < rouge.rouge / 50, `${nom} : la seconde ligne du titre n'est pas rouge (${rouge.rouge} points rouges, ${rouge.blanc} blancs)`);
+      }
+      // La voiture se voit réellement, telle qu'elle est dans le fichier de la photo
+      if (ok) {
+        const v = await ecartVoiture(page);
+        verifier(v.ecart <= ECART_VOITURE_MAX, `${nom} : la voiture ne se voit pas comme sur la photo (${v.raison || `écart de ${v.ecart.toFixed(1)} avec le fichier, ${ECART_VOITURE_MAX} au plus : masquée, effacée, assombrie ou déformée`})`);
+        if (process.env.DETAIL) console.log(`  ${nom} voiture : écart ${v.ecart.toFixed(2)}`);
       }
       await contexte.close();
     }
@@ -503,6 +591,82 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
         verifier(r.points >= 30, `${l}×${h} : contraste non mesuré pour ${r.nom} (texte introuvable ou invisible)`);
         if (r.points >= 30) verifier(r.p05 >= r.mini, `${l}×${h} : ${r.nom} manque de contraste (${r.p05.toFixed(2)} pour 1 aux endroits les moins lisibles, ${r.mediane.toFixed(2)} en médiane ; il faut ${String(r.mini).replace(".", ",")} — couleur ${r.couleur})`);
         if (process.env.DETAIL) console.log(`  ${l}×${h} ${r.nom} : ${r.points} points, ${r.couleur}, médiane ${r.mediane?.toFixed(2)}, 5e centile ${r.p05?.toFixed(2)} (minimum ${r.mini})`);
+      }
+      await contexte.close();
+    }
+  }
+
+  // N. Sur téléphone, le bouton rond du Copilote (fixé en bas à droite de l'écran) ne se pose ni sur la
+  //    voiture ni sur un texte du haut de page, à aucun moment du défilement ; il est là dès qu'il ne gêne
+  //    plus, et toujours une fois le haut de page passé
+  if (SERIES.includes("N")) {
+    for (const [l, h] of [[390, 664], [390, 844], [412, 915], [393, 852], [360, 740], [360, 640], [430, 739], [430, 932], [344, 750], [320, 568], [520, 900]]) {
+      const { contexte, page } = await ouvrir(l, h);
+      await charger(page);
+      const fin = await page.evaluate(() => Math.ceil(document.querySelector("section.hero").getBoundingClientRect().bottom + scrollY));
+      const etat = () => page.evaluate((VOITURE) => {
+        const rect = (el) => { const b = el.getBoundingClientRect(); return { g: b.left, d: b.right, h: b.top, b: b.bottom }; };
+        const boites = (el) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter((b) => b.width > 0 && b.height > 0).map((b) => ({ g: b.left, d: b.right, h: b.top, b: b.bottom })); };
+        const hero = document.querySelector("section.hero");
+        const bouton = document.querySelector(".copilote__fab");
+        const style = getComputedStyle(bouton);
+        const p = hero.querySelector(".hero__photo").getBoundingClientRect();
+        return {
+          visible: style.visibility !== "hidden" && parseFloat(style.opacity) > 0.9,
+          cache: style.visibility === "hidden" || parseFloat(style.opacity) < 0.1,
+          // sa place à l'écran quand il est montré (sans le petit décalage qu'il a quand il est en retrait)
+          bouton: (() => { const c = rect(bouton.parentElement), b = rect(bouton); return { g: b.g, d: b.d, h: c.b - (b.b - b.h), b: c.b }; })(),
+          voiture: { g: p.left + VOITURE.g * p.width, d: p.left + VOITURE.d * p.width, h: p.top + VOITURE.h * p.height, b: p.top + VOITURE.b * p.height },
+          textes: [
+            ["le titre", [...hero.querySelectorAll(".titre-geant__ligne")].flatMap(boites)],
+            ["la phrase", boites(hero.querySelector(".hero__accroche"))],
+            ["un bouton", [...hero.querySelectorAll(".hero__actions a")].map(rect)],
+            ["un texte de la bande", [...hero.querySelectorAll(".hero__fiche dt, .hero__fiche dd")].flatMap(boites)],
+          ],
+        };
+      }, VOITURE);
+      const gene = (e) => croise(e.bouton, e.voiture, 1) ? "la voiture" : (e.textes.find(([, bs]) => bs.some((b) => croise(e.bouton, b, 1))) || [null])[0];
+      let dernier = null;
+      for (let y = 0; y <= fin + 240; y += 40) {
+        await page.evaluate((y) => window.scrollTo(0, y), y);
+        await page.waitForTimeout(450);
+        const e = await etat();
+        const quoi = gene(e);
+        if (!e.cache) verifier(!quoi, `${l}×${h}, défilé de ${y} px : le bouton du Copilote passe sur ${quoi}`);
+        // il ne se cache pas sans raison : s'il ne gêne rien au chargement, il est là tout de suite
+        if (y === 0 && !quoi) verifier(e.visible, `${l}×${h} : au chargement le bouton du Copilote ne gênerait rien, et pourtant il est caché`);
+        dernier = e;
+      }
+      verifier(dernier.visible, `${l}×${h} : une fois le haut de page passé, le bouton du Copilote n'est pas revenu`);
+      await contexte.close();
+    }
+    // Ordinateur : le bouton est toujours là
+    const { contexte, page } = await ouvrir(1366, 651);
+    await charger(page);
+    await page.waitForTimeout(450);
+    const s = await page.evaluate(() => { const st = getComputedStyle(document.querySelector(".copilote__fab")); return st.visibility + " " + st.opacity; });
+    verifier(s === "visible 1", `1366×651 : le bouton du Copilote n'est pas visible au chargement (${s})`);
+    await contexte.close();
+  }
+
+  // O. Le poids de la page : le haut de l'accueil n'a besoin d'aucun script lourd. La bibliothèque 3D du
+  //    « panneau du jour » (plus de 700 Ko), tout en bas de la page, n'est demandée qu'à son approche.
+  if (SERIES.includes("O")) {
+    for (const [l, h] of [[1366, 651], [390, 844]]) {
+      const { contexte, page } = await ouvrir(l, h);
+      const demandes = [];
+      page.on("request", (r) => { if (/three/i.test(r.url())) demandes.push(r.url()); });
+      await charger(page);
+      await page.waitForTimeout(1500);
+      verifier(demandes.length === 0, `${l}×${h} : la bibliothèque 3D est chargée dès l'arrivée sur la page (${demandes.length} fichier(s))`);
+      const panneau = page.locator("[data-quiz]");
+      verifier((await panneau.count()) === 1, `${l}×${h} : le panneau du jour est absent de la page`);
+      if ((await panneau.count()) === 1) {
+        await panneau.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(2500);
+        verifier(demandes.length >= 1, `${l}×${h} : arrivé au panneau du jour, la bibliothèque 3D n'est pas chargée`);
+        const questions = await page.evaluate(() => document.querySelectorAll("[data-quiz] button").length);
+        verifier(questions >= 2, `${l}×${h} : arrivé au panneau du jour, la question ne s'affiche pas (${questions} bouton(s))`);
       }
       await contexte.close();
     }

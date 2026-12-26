@@ -93,9 +93,24 @@ if (simulateur) {
   );
 }
 
-// Panneau du jour
+// Panneau du jour. Sa bibliothèque 3D est lourde (plus de 700 Ko) et le panneau est souvent loin du haut
+// de la page : on ne la charge qu'à son approche (800 px avant qu'il n'entre dans l'écran).
 const quiz = $("[data-quiz]");
-if (quiz) import("./quiz.js").then(({ initQuiz }) => initQuiz(quiz));
+if (quiz) {
+  const charger = () => import("./quiz.js").then(({ initQuiz }) => initQuiz(quiz));
+  if ("IntersectionObserver" in window) {
+    const approche = new IntersectionObserver(
+      (entrees) => {
+        if (entrees.some((e) => e.isIntersecting)) {
+          approche.disconnect();
+          charger();
+        }
+      },
+      { rootMargin: "800px 0px" },
+    );
+    approche.observe(quiz);
+  } else charger();
+}
 
 // Annonces de la semaine (générées par l'agent planning)
 $$("[data-annonces]").forEach(renderAnnonces);

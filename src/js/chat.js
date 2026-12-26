@@ -17,6 +17,21 @@ async function localAnswer(question) {
 }
 const MAX_TURNS = 12;
 
+/**
+ * Page d'accueil, sur téléphone : le bouton rond, fixé en bas à droite de l'écran, se poserait sur la
+ * voiture de la photo. Il reste donc en retrait (voir le style) tant que la bande d'informations n'est
+ * pas montée à sa hauteur ; ensuite, et plus bas dans la page, il est là.
+ */
+function attendreLaBande(root) {
+  const bande = document.querySelector(".hero__fiche");
+  if (!bande) return;
+  const degager = (oui) => root.classList.toggle("est-degage", oui);
+  if (!("IntersectionObserver" in window)) return degager(true);
+  // La hauteur d'écran que le bouton occupe en bas, plus un peu d'air
+  const couloir = Math.round(innerHeight - root.getBoundingClientRect().top) + 8;
+  new IntersectionObserver(([e]) => degager(e.isIntersecting || e.boundingClientRect.top < 0), { rootMargin: `0px 0px -${couloir}px 0px` }).observe(bande);
+}
+
 export function initCopilote(root) {
   const toggle = root.querySelector("[data-copilote-toggle]");
   const panel = root.querySelector("#copilote-panel");
@@ -36,6 +51,7 @@ export function initCopilote(root) {
     if (state) input.focus();
   };
   toggle.addEventListener("click", () => open(panel.hidden));
+  attendreLaBande(root);
   close.addEventListener("click", () => { open(false); toggle.focus(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { open(false); toggle.focus(); } });
   document.querySelectorAll("[data-open-copilote]").forEach((b) =>
