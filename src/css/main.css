@@ -236,26 +236,28 @@ li { margin-bottom: 0.35em; }
   @supports (width: min(1px, 2px)) {
     .hero {
       --gauche: max(var(--gutter), (100vw - var(--maxw)) / 2);   /* bord gauche du texte */
-      --colonne: clamp(19rem, 39vw, max(32rem, 26vw));   /* largeur gardée pour le texte */
+      --colonne: clamp(20rem, 30vw, max(27rem, 22vw));   /* largeur gardée pour le texte */
       --ecart: 24px;                          /* entre le texte et le pare-chocs avant */
       --bande: calc(5.7rem + clamp(14px, 3vh, 28px));   /* hauteur de la bande et de sa marge */
-      --reflet: clamp(12px, 4.5vh, 64px);
+      --reflet: clamp(12px, 8vh, 96px);
       --toit: clamp(16px, 5vh, 72px);         /* ciel gardé au-dessus du toit */
-      --haut: clamp(1.25rem, 6.5vh, 5rem);    /* marge au-dessus du texte */
+      --haut: clamp(0.9rem, 10vh - 2.2rem, 5rem);   /* marge au-dessus du texte (petite sur les écrans bas) */
       /* La photo prend toute la largeur, sauf si la voiture ne tenait plus en hauteur dans l'écran,
          ou si elle prenait la place du texte ; 2200 px au plus (au-delà, l'image serait floue). */
       --photo: max(18rem, min(100vw, 2200px, (var(--hero-h) - var(--bande) - var(--reflet) - var(--toit)) / 0.2752, (100vw - var(--gauche) - var(--colonne) - var(--ecart)) / 0.64));
       /* Ce qu'il reste à gauche du pare-chocs avant (18 px : la barre de défilement du navigateur). */
       --texte-l: calc(100vw - 0.64 * var(--photo) - var(--gauche) - var(--ecart) - 18px);
-      /* La hauteur de tout ce qui entoure le titre dans la colonne : le repère, la phrase (--lignes
-         lignes), les boutons (--rangs rangées), leurs espaces et une marge en bas. */
-      --lignes: 3; --rangs: 2; --interligne: 0.98;
+      /* La hauteur de tout ce qui entoure le titre dans la colonne : le repère, la phrase (deux
+         lignes), les deux boutons l'un sous l'autre, leurs espaces et une marge en bas. */
+      --lignes: 2; --rangs: 2; --interligne: 0.98;
       --autour: calc(1.75rem + var(--e-repere) + var(--e-accroche) + var(--lignes) * 1.45 * var(--c-accroche) + var(--e-actions) + var(--rangs) * 2.8rem + (var(--rangs) - 1) * 0.65rem + 1.25rem);
     }
     .hero__scene { padding-bottom: 0; }
     .hero__photo { right: 0; -webkit-mask-image: linear-gradient(to right, transparent, #000 12%); mask-image: linear-gradient(to right, transparent, #000 12%); }
     .hero__texte { padding-block: var(--haut) 1rem; }
     .hero .hero__texte > * { max-width: var(--texte-l); }
+    /* Les deux boutons l'un sous l'autre, de la même largeur (celle du plus long). */
+    .hero__actions { display: inline-grid; }
     /* Le titre : le plus grand qui tient dans la colonne, et dans la hauteur de l'écran une fois
        comptés les autres textes. */
     .hero .titre-geant {
@@ -264,10 +266,8 @@ li { margin-bottom: 0.35em; }
     }
   }
 }
-/* Le nombre de lignes de la phrase et de rangées de boutons dépend de la largeur de la colonne :
-   à partir de 82 em de large, les deux boutons tiennent côte à côte avec une trentaine de pixels de marge. */
-@media (min-width: 1024px) { .hero { --lignes: 2; --interligne: 0.92; } }
-@media (min-width: 82em) { .hero { --rangs: 1; } }
+/* L'interligne du titre géant se resserre à partir de 1024 px de large (voir .titre-geant). */
+@media (min-width: 1024px) { .hero { --interligne: 0.92; } }
 /* À l'impression, les fonds ne sont pas imprimés : le texte passe en foncé, la photo se range sous
    lui, entière, et la bande devient un simple cadre. */
 @media print {
