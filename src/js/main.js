@@ -2,7 +2,6 @@
 import { initSliders } from "./slider.js";
 import { initCopilote } from "./chat.js";
 import { planningAJour } from "./annonces.js";
-import { initHero } from "./hero.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, r = document) => r.querySelector(s);
@@ -23,10 +22,6 @@ toggle?.addEventListener("click", () => {
 });
 
 $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
-
-// Haut de l'accueil : phrase géante, étapes au défilement, voiture 3D
-const hero = $("[data-hero]");
-if (hero) initHero(hero, { reducedMotion: reduced });
 
 // Apparitions douces au défilement
 const revealIO = new IntersectionObserver(

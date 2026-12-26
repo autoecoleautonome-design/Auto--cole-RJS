@@ -155,166 +155,133 @@ li { margin-bottom: 0.35em; }
   .site-nav .btn + .btn { margin: 0.7rem 0 0; }
 }
 
-/* --- Haut de l'accueil : la phrase géante et la voiture qui passe devant -- */
-/* Trois plans : le titre (1), la voiture détourée (2), les petits textes et boutons (3). */
+/* --- Haut de l'accueil : la BMW de l'école au crépuscule, « À vous le volant. » ---------- */
+/* Écran couché : le texte à gauche, la voiture à droite, la bande d'informations en bas, le tout
+   dans le premier écran. Écran debout ou étroit : le texte, la voiture entière dessous, la bande.
+   La photo fait 1586 × 992. La voiture y va de 36 à 96 % de la largeur (du pare-chocs avant à
+   l'arrière) et de 36 à 80 % de la hauteur (du toit au bas des roues) ; le reste est du ciel et
+   du sol mouillé. Les nombres des calculs viennent de là, pour une photo large de 1 :
+     0,6255 = sa hauteur ; 0,2752 = la hauteur de la voiture ; 0,1251 = ce qu'il reste sous les roues ;
+     0,64 = de l'avant de la voiture au bord droit de la photo. */
 .hero {
-  --panneau: clamp(112px, 10.5vw, 150px);
-  --hero-gauche: max(var(--gutter), (100vw - var(--maxw)) / 2); /* bord gauche du contenu, aligné sur le menu */
-  position: relative; background: var(--noir); color: #f5f5f7;
+  --hero-h: calc(100vh - var(--nav-h));
+  --photo: 148vw;     /* la photo dépasse à gauche : la voiture va d'un bord de l'écran à l'autre */
+  --reflet: 4vw;      /* sol mouillé laissé visible entre les roues et la bande */
+  /* Les espaces entre les textes (ils servent aussi au calcul de la taille du titre, plus bas). */
+  --e-repere: clamp(0.55rem, 1.6vh, 1rem);
+  --e-accroche: clamp(0.65rem, 1.8vh, 1.1rem);
+  --e-actions: clamp(0.95rem, 2.6vh, 1.6rem);
+  --c-accroche: clamp(1.05rem, 1.3vw, 1.25rem);   /* taille de la phrase */
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; min-height: var(--hero-h);
+  background: linear-gradient(#02153a 25%, #141e31 85%); color: #f5f5f7;
 }
-/* La scène occupe exactement la fenêtre sous le menu (le menu reste collé au-dessus).
-   « svh » (hauteur sans les barres du navigateur mobile) n'est utilisé que s'il est connu. */
-.hero__scene { position: relative; display: grid; height: calc(100vh - var(--nav-h)); overflow: hidden; }
-@supports (height: 100svh) { .hero__scene { height: calc(100svh - var(--nav-h)); } }
-/* Le récit au défilement (trois phrases) n'existe qu'avec JavaScript. */
-html.js .hero { height: 300vh; }
-html.js .hero__scene { position: sticky; top: var(--nav-h); }
-
-/* Trois rangées : les textes du haut, le titre (toute la place qui reste), le fait chiffré. */
-.hero__contenu {
-  position: relative; width: min(100% - 2 * var(--gutter), var(--maxw)); margin-inline: auto;
-  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; row-gap: clamp(8px, 2vh, 24px);
-  padding-block: clamp(12px, 4vh, 44px) clamp(14px, 3.5vh, 34px);
+@supports (height: 100svh) { .hero { --hero-h: calc(100svh - var(--nav-h)); } }
+/* La scène : le texte, et sous lui la place de la voiture (sa hauteur, son reflet, un peu de ciel). */
+.hero__scene { position: relative; flex: 1 0 auto; padding-bottom: calc(0.2752 * var(--photo) + var(--reflet) + 5vw); }
+/* Le décor : la photo, calée pour que le bas des roues arrive juste au-dessus de la bande. Derrière
+   elle, un dégradé reprend les couleurs de son bord gauche : il prolonge le ciel et le sol jusqu'au
+   bord de l'écran quand la photo ne prend pas toute la largeur. Le haut et le bas se fondent. */
+.hero__decor {
+  position: absolute; z-index: -1; left: 0; right: 0;
+  bottom: calc(var(--reflet) - 0.1251 * var(--photo)); height: calc(0.62547 * var(--photo));
+  background: linear-gradient(#02153a, #02193e 6%, #061e46 12%, #0c2651 20%, #15315d 30%, #1f385e 40%, #263758 48%, #243355 54%, #1d2b48 57%, #273558 60%, #2f3f63 63%, #29395a 66%, #253450 70%, #1c273f 76%, #1d2b45 84%, #1a283f 92%, #141e31);
+  -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 86%, transparent);
+  mask-image: linear-gradient(transparent, #000 24%, #000 86%, transparent);
 }
-/* Les textes du haut ne passent jamais sous le panneau rond, même dans une fenêtre étroite. */
-.hero__haut { position: relative; z-index: 3; max-width: min(31rem, 100% - var(--panneau) - 14px); }
-.hero__intro { margin: 0 0 0.45rem; font-weight: 600; color: var(--rouge-vif); }
-.hero__textes { display: grid; }
-.hero__textes p { grid-area: 1 / 1; margin: 0; max-width: none; color: var(--gris-clair); font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; }
-.hero__lien-parcours { margin-top: clamp(0.6rem, 1.6vh, 1.1rem); }
-
-/* Le titre fixe l'échelle : la voiture est placée en « em » du titre, donc elle le suit partout.
-   Sa taille est la plus petite de trois limites :
-   - en largeur, l'ensemble titre + voiture + décalage de la 3e phrase (5,82 em) doit tenir dans
-     l'écran, pour que la voiture ne soit jamais coupée, quelle que soit sa position (18 px = la barre
-     de défilement du navigateur) ;
-   - 300 px au plus ;
-   - en hauteur, la place réellement libre entre les textes du haut et du bas : la rangée du milieu
-     est mesurée (« cqh »). 1.99 = titre le plus haut (1.85) + ce que la voiture dépasse dessous (0.14). */
-.hero__milieu { display: grid; align-items: end; min-height: 4.8rem; }
-.hero__composition {
-  --titre-l: min((100vw - var(--hero-gauche) - 18px) / 5.82, 300px);
-  --titre: min(var(--titre-l), (100vh - var(--nav-h) - 340px) / 1.99);
-  position: relative; font-size: max(2.4rem, var(--titre));
+/* color: transparent — si la photo ne se charge pas, sa description ne s'écrit pas en travers de la page
+   (elle reste lue par les lecteurs d'écran). */
+.hero__photo { position: absolute; top: 0; right: -0.5vw; width: var(--photo); max-width: none; height: 100%; color: transparent; }
+/* Le texte, aligné sur le logo du menu comme le reste du site. */
+.hero__texte { position: relative; z-index: 1; width: min(100% - 2 * var(--gutter), var(--maxw)); margin-inline: auto; padding-top: clamp(1.1rem, 3.4vh, 2rem); }
+.hero__repere { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.65rem; margin: 0 0 var(--e-repere); font: 600 0.9rem/1.2 var(--font); color: #f5f5f7; }
+.hero__repere b { padding: 0.32em 0.62em; border-radius: 7px; background: var(--rouge); color: #fff; font-weight: 700; }
+.hero__accroche { margin: var(--e-accroche) 0 0; max-width: 34rem; font: 500 var(--c-accroche)/1.45 var(--font); letter-spacing: -0.01em; color: #eef0f6; text-wrap: balance; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin: var(--e-actions) 0 0; max-width: none; }
+.hero__actions .btn { font-size: 0.9375rem; padding: 0.95em 1.3em; white-space: nowrap; }
+@media (max-width: 520px) { .hero__actions .btn { flex: 1 1 auto; } }   /* téléphone : boutons sur toute la largeur */
+/* La bande d'informations : quatre repères, en rouge de la marque ; deux colonnes, puis quatre.
+   La taille des valeurs suit la largeur de la bande : la plus longue (le téléphone, 5,33 fois sa
+   taille de caractère) tient toujours sur une ligne dans sa case. */
+.hero__fiche {
+  --cases: 2; --marge-case: 0.8rem;
+  position: relative; z-index: 1; display: grid; grid-template-columns: repeat(var(--cases), minmax(0, 1fr));
+  width: min(100% - 2 * var(--gutter), var(--maxw)); margin: 0 auto clamp(14px, 3vh, 28px); padding: 0.3rem 0;
+  border-radius: var(--r-lg); background: var(--rouge); color: #fff;
 }
-@supports (height: 100svh) { .hero__composition { --titre: min(var(--titre-l), (100svh - var(--nav-h) - 340px) / 1.99); } }
-@supports (container-type: size) {
-  .hero__milieu { container-type: size; }
-  .hero__composition { --titre: min(var(--titre-l), 100cqh / 1.99); }
+.hero__fiche > div { min-width: 0; padding: 0.7rem var(--marge-case); }
+.hero__fiche > div:nth-child(even) { box-shadow: inset 1px 0 rgba(255, 255, 255, 0.3); }
+.hero__fiche dt { font: 600 0.8rem/1.2 var(--font); }
+.hero__fiche dd { margin: 0.2rem 0 0; font: 700 1.25rem/1.05 var(--font-geant); letter-spacing: 0.005em; }
+@supports (width: 1cqw) {
+  .hero__fiche { container-type: inline-size; --marge-case: clamp(0.7rem, 2.2cqw, 1.7rem); }
+  .hero__fiche dd { font-size: min(2rem, (100cqw / var(--cases) - 2 * var(--marge-case)) / 5.5); }
 }
-.hero__titre { position: relative; z-index: 1; display: grid; margin: 0; font: 900 1em/0.86 var(--font-geant); letter-spacing: -0.012em; text-transform: uppercase; }
-.hero__phrase { grid-area: 1 / 1; align-self: end; display: grid; }
-.hero__phrase > span { display: block; white-space: nowrap; }
-.hero__phrase--longue { font-size: 0.66em; }
-/* Une capitale accentuée (É) a besoin d'un peu d'air sous la ligne du dessus. */
-.hero__phrase--accentuee { row-gap: 0.13em; }
-
-.hero__sujet { position: absolute; z-index: 2; left: 1.5em; bottom: -0.14em; width: 3.7em; aspect-ratio: 2 / 1; pointer-events: none; animation: hero-arrivee 1s cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: translate 0.7s var(--ease); }
-/* À chaque phrase, la voiture se décale pour ne cacher que la fin du dernier mot. */
-.hero[data-etape="1"] .hero__sujet { translate: 0.2em 0; }
-.hero[data-etape="2"] .hero__sujet { translate: 0.62em 0; }
-.hero__affiche, .hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero__canvas { opacity: 0; transition: opacity 0.45s; }
-.hero__affiche { transition: opacity 0.45s 0.1s; }
-.hero__sujet.is-3d .hero__canvas { opacity: 1; }
-.hero__sujet.is-3d .hero__affiche { opacity: 0; }
-@keyframes hero-arrivee { from { opacity: 0; transform: translateX(-7%); } to { opacity: 1; transform: none; } }
-
-/* Ce qui dépend de l'étape : tout est superposé, seul l'élément de l'étape en cours se voit. */
-.hero [data-pour] { opacity: 0; visibility: hidden; transition: opacity 0.3s, transform 0.45s var(--ease), visibility 0s 0.45s; }
-.hero .hero__phrase { transform: translateY(0.1em); }
-.hero[data-etape="0"] [data-pour="0"], .hero[data-etape="1"] [data-pour="1"], .hero[data-etape="2"] [data-pour="2"] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-
-/* Le rouge arrive comme un liquide : il monte dans le mot clé (une vague rouge par-dessus le blanc). */
-.hero__accent { color: var(--rouge); padding-block: 0.14em 0.05em; margin-block: -0.14em -0.05em; }
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .hero__accent {
-    color: transparent;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 1000' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q50 0 100 30T200 30V1000H0Z' fill='%23e30613'/%3E%3C/svg%3E"), linear-gradient(#f5f5f7, #f5f5f7);
-    background-repeat: repeat-x, no-repeat;
-    background-size: 1.6em 4em, 100% 100%;
-    background-position: 0 -0.4em, 0 0;
-    -webkit-background-clip: text; background-clip: text;
+/* Dans la bande, « Permis B » et le téléphone sont des liens : un trait fin le montre. */
+.hero__fiche a { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; text-decoration-color: rgba(255, 255, 255, 0.6); }
+.hero__fiche a:hover { text-decoration-color: #fff; }
+.hero__fiche a:focus-visible, .hero__actions .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* À partir de 521 px, le bouton « Une question ? » du Copilote (fixé en bas à droite de l'écran)
+   affiche son texte : la bande s'arrête avant lui, pour que le téléphone ne soit jamais caché. */
+@media (min-width: 521px) {
+  .hero__fiche { --cote: max(var(--gutter), (100% - var(--maxw)) / 2); width: min(var(--maxw), 100% - 2 * var(--gutter), 100% - var(--cote) - 12.75rem); margin-inline: var(--cote) auto; }
+}
+@media (min-width: 760px) {
+  .hero__fiche { --cases: 4; padding: 0.35rem 0; }
+  .hero__fiche > div { padding-block: 0.85rem; }
+  .hero__fiche > div + div { box-shadow: inset 1px 0 rgba(255, 255, 255, 0.3); }
+}
+/* Écran couché : le texte dans une colonne à gauche, la voiture à droite. */
+@media (min-width: 761px) and (min-aspect-ratio: 1001/1000) {
+  @supports (width: min(1px, 2px)) {
+    .hero {
+      --gauche: max(var(--gutter), (100vw - var(--maxw)) / 2);   /* bord gauche du texte */
+      --colonne: clamp(19rem, 39vw, max(32rem, 26vw));   /* largeur gardée pour le texte */
+      --ecart: 24px;                          /* entre le texte et le pare-chocs avant */
+      --bande: calc(5.7rem + clamp(14px, 3vh, 28px));   /* hauteur de la bande et de sa marge */
+      --reflet: clamp(12px, 4.5vh, 64px);
+      --toit: clamp(16px, 5vh, 72px);         /* ciel gardé au-dessus du toit */
+      --haut: clamp(1.25rem, 6.5vh, 5rem);    /* marge au-dessus du texte */
+      /* La photo prend toute la largeur, sauf si la voiture ne tenait plus en hauteur dans l'écran,
+         ou si elle prenait la place du texte ; 2200 px au plus (au-delà, l'image serait floue). */
+      --photo: max(18rem, min(100vw, 2200px, (var(--hero-h) - var(--bande) - var(--reflet) - var(--toit)) / 0.2752, (100vw - var(--gauche) - var(--colonne) - var(--ecart)) / 0.64));
+      /* Ce qu'il reste à gauche du pare-chocs avant (18 px : la barre de défilement du navigateur). */
+      --texte-l: calc(100vw - 0.64 * var(--photo) - var(--gauche) - var(--ecart) - 18px);
+      /* La hauteur de tout ce qui entoure le titre dans la colonne : le repère, la phrase (--lignes
+         lignes), les boutons (--rangs rangées), leurs espaces et une marge en bas. */
+      --lignes: 3; --rangs: 2; --interligne: 0.98;
+      --autour: calc(1.75rem + var(--e-repere) + var(--e-accroche) + var(--lignes) * 1.45 * var(--c-accroche) + var(--e-actions) + var(--rangs) * 2.8rem + (var(--rangs) - 1) * 0.65rem + 1.25rem);
+    }
+    .hero__scene { padding-bottom: 0; }
+    .hero__photo { right: 0; -webkit-mask-image: linear-gradient(to right, transparent, #000 12%); mask-image: linear-gradient(to right, transparent, #000 12%); }
+    .hero__texte { padding-block: var(--haut) 1rem; }
+    .hero .hero__texte > * { max-width: var(--texte-l); }
+    /* Le titre : le plus grand qui tient dans la colonne, et dans la hauteur de l'écran une fois
+       comptés les autres textes. */
+    .hero .titre-geant {
+      --titre-plancher: clamp(2.75rem, 6vw, 3.5rem);
+      font-size: max(var(--titre-plancher), min(var(--texte-l) * 0.97 / var(--l, 3.7), (var(--hero-h) - var(--bande) - var(--haut) - var(--autour)) / (var(--n, 2) * var(--interligne)), 300px));
+    }
   }
-  .hero[data-etape="0"] [data-pour="0"] .hero__accent, .hero[data-etape="1"] [data-pour="1"] .hero__accent, .hero[data-etape="2"] [data-pour="2"] .hero__accent {
-    animation: hero-monte 1.7s cubic-bezier(0.5, 0, 0.2, 1) 0.4s both, hero-vague 2.1s linear 0.4s both;
-  }
 }
-@keyframes hero-monte { from { background-position-y: 1.25em, 0; } to { background-position-y: -0.4em, 0; } }
-@keyframes hero-vague { from { background-position-x: 0, 0; } to { background-position-x: -3.2em, 0; } }
-
-/* Le bouton principal : un panneau rond, comme sur la route. */
-.hero__panneau {
-  position: absolute; z-index: 3; right: 0; top: clamp(12px, 4vh, 44px);
-  width: var(--panneau); aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 0.2em; text-align: center;
-  border-radius: 50%; background: #fff; color: var(--encre); font-family: var(--font-geant); line-height: 0.95;
-  box-shadow: inset 0 0 0 calc(var(--panneau) * 0.085) var(--rouge), 0 0 0 3px #fff, 0 16px 36px rgba(0, 0, 0, 0.5);
-  transition: transform 0.25s var(--ease);
-}
-.hero__panneau strong { font-weight: 900; font-size: calc(var(--panneau) * 0.158); }
-.hero__panneau span { font-weight: 700; font-size: max(12px, var(--panneau) * 0.125); color: var(--rouge); }
-.hero__panneau:hover { text-decoration: none; color: var(--encre); transform: scale(1.06) rotate(-4deg); }
-.hero__panneau:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 50%; }
-
-.hero__bas { position: relative; z-index: 3; display: grid; gap: 0.7rem; justify-items: start; }
-.hero__faits { display: grid; }
-.hero__fait { grid-area: 1 / 1; display: flex; align-items: baseline; gap: 0.75rem; margin: 0; max-width: 27rem; color: var(--gris-clair); font-size: 0.98rem; line-height: 1.4; }
-.hero__fait strong { font: 700 clamp(1.8rem, 2.7vw, 2.5rem)/1 var(--font-geant); color: #f5f5f7; white-space: nowrap; }
-.hero__fait a { color: #f5f5f7; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--rouge-vif); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.hero__fait a:hover { color: var(--rouge-vif); }
-.hero__jalons { display: flex; gap: 6px; }
-.hero__jalons span { width: 30px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); transition: background 0.3s; }
-.hero[data-etape="0"] .hero__jalons span:nth-child(1), .hero[data-etape="1"] .hero__jalons span:nth-child(2), .hero[data-etape="2"] .hero__jalons span:nth-child(3) { background: var(--rouge); }
-html:not(.js) .hero__jalons { display: none; }
-
-/* Écran en hauteur (téléphone, tablette debout) : le panneau rond en haut à droite,
-   la voiture sous le titre (elle mord sur le bas des lettres).
-   2.85 = hauteur du titre (1.85) + la place de la voiture en dessous (1). */
-@media (orientation: portrait) {
-  .hero { --panneau: clamp(96px, 15vw, 132px); }
-  .hero__haut { max-width: 31rem; }
-  .hero__intro, .hero__textes { padding-right: calc(var(--panneau) + 14px); }
-  .hero__panneau { top: clamp(12px, 3vh, 28px); }
-  .hero__milieu { align-items: center; }
-  .hero__composition { --titre-l: min(33vw, 300px); --titre: min(var(--titre-l), (100vh - var(--nav-h) - 400px) / 2.85); padding-bottom: 1em; }
-  @supports (height: 100svh) { .hero__composition { --titre: min(var(--titre-l), (100svh - var(--nav-h) - 400px) / 2.85); } }
-  @supports (container-type: size) { .hero__composition { --titre: min(var(--titre-l), 100cqh / 2.85); } }
-  /* La voiture, centrée sous le titre : à l'arrêt elle garde une marge de chaque côté de l'écran. */
-  .hero__sujet, .hero[data-etape="1"] .hero__sujet, .hero[data-etape="2"] .hero__sujet { left: calc(50% - 1.85em); bottom: auto; top: 1.3em; width: 3.4em; translate: none; }
-  .hero[data-etape="2"] .hero__sujet { translate: 0 0.14em; }
-  .hero__fait { flex-direction: column; gap: 0.2rem; }
-  .hero__bas { padding-right: 70px; } /* la place du bouton rond « Une question ? » */
-}
-/* Au-delà de 520 px de large, ce bouton porte son texte : sur un écran étroit, il lui faut plus de place. */
-@media (min-width: 521px) and (max-width: 720px) { .hero__bas { padding-right: 200px; } }
-/* Téléphone courant : la phrase d'accompagnement s'efface pour laisser la place au titre.
-   La hauteur testée est celle de la scène (stable), pas celle de la fenêtre, qui change
-   quand la barre du navigateur mobile se replie pendant le défilement. */
-@supports (container-type: size) {
-  .hero__scene { container: hero-scene / size; }
-  @container hero-scene (orientation: portrait) and (max-height: 650px) { .hero__textes { display: none; } }
-}
-@supports not (container-type: size) {
-  @media (orientation: portrait) and (max-height: 700px) { .hero__textes { display: none; } }
-}
-/* Fenêtre très basse (téléphone à l'horizontale, zoom très fort) : une page simple, sans
-   scène collante ; la scène peut grandir pour que rien ne soit rogné. */
-@media (max-height: 480px) {
-  .hero { --panneau: 84px; }
-  html.js .hero { height: auto; }
-  .hero__scene, html.js .hero__scene { position: relative; top: auto; height: auto; min-height: calc(100vh - var(--nav-h)); container-type: normal; }
-  @supports (height: 100svh) { .hero__scene, html.js .hero__scene { min-height: calc(100svh - var(--nav-h)); } }
-  .hero__textes, .hero__jalons { display: none; }
-  .hero__contenu { row-gap: 6px; padding-block: 10px 12px; }
-  .hero__panneau { top: 10px; }
-  .hero__lien-parcours { margin-top: 0.3rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html.js .hero { height: auto; }
-  html.js .hero__scene { position: relative; top: auto; }
-  .hero__sujet, .hero__accent { animation: none !important; }
-  .hero [data-pour], .hero__sujet, .hero__canvas, .hero__affiche, .hero__panneau { transition: none; }
-  .hero__jalons { display: none; }
+/* Le nombre de lignes de la phrase et de rangées de boutons dépend de la largeur de la colonne :
+   à partir de 82 em de large, les deux boutons tiennent côte à côte avec une trentaine de pixels de marge. */
+@media (min-width: 1024px) { .hero { --lignes: 2; --interligne: 0.92; } }
+@media (min-width: 82em) { .hero { --rangs: 1; } }
+/* À l'impression, les fonds ne sont pas imprimés : le texte passe en foncé, la photo se range sous
+   lui, entière, et la bande devient un simple cadre. */
+@media print {
+  .hero { display: block; min-height: 0; background: none; color: var(--encre); }
+  .hero__scene { display: flex; flex-direction: column-reverse; padding-bottom: 0; }
+  .hero__decor { position: static; height: auto; margin-top: 1rem; background: none; -webkit-mask-image: none; mask-image: none; }
+  .hero__photo { position: static; width: 100%; height: auto; -webkit-mask-image: none; mask-image: none; }
+  .hero .hero__texte > * { max-width: none; }
+  .hero__repere, .hero__accroche { color: var(--encre); }
+  .hero__repere b { padding: 0; background: none; color: var(--rouge); }
+  .hero__actions { display: none; }
+  .hero__fiche { margin-top: 1rem; background: none; color: var(--encre); box-shadow: inset 0 0 0 1px var(--encre); }
+  .hero__fiche > div { box-shadow: none !important; }
+  .hero__fiche a { text-decoration-color: currentColor; }
 }
 .eyebrow-red { color: var(--rouge-vif); font-weight: 600; font-size: clamp(1rem, 1.6vw, 1.3rem); letter-spacing: -0.01em; margin-bottom: 0.6rem; }
 .section__head .eyebrow-red { color: var(--rouge-vif); font-size: clamp(1rem, 1.6vw, 1.3rem); }
@@ -338,7 +305,7 @@ html:not(.js) .hero__jalons { display: none; }
 .section--dark .section__head p { color: var(--gris-clair); }
 .section__head .link-arrow { font-size: 1.1rem; }
 
-/* --- En-tête des pages intérieures : le titre géant de l'accueil, sans la voiture ---- */
+/* --- En-tête des pages intérieures : le titre géant, sur fond noir ---- */
 .page-hero { background: var(--noir); color: #f5f5f7; padding-block: clamp(28px, 5vh, 60px) clamp(44px, 6.5vw, 80px); }
 .breadcrumb { font-size: 0.8rem; margin: 0 0 clamp(0.9rem, 2.6vh, 2rem); max-width: none; color: var(--gris-clair); }
 .breadcrumb a { color: var(--gris-clair); }
@@ -372,7 +339,7 @@ html:not(.js) .hero__jalons { display: none; }
    autre : un interligne un peu plus large protège toutes les rangées. */
 @media (max-width: 1023px) { .titre-geant { line-height: 0.98; } }
 /* La dernière ligne : le rouge y monte comme un liquide, une fois, au chargement de la page
-   (la même vague que le titre de l'accueil ; elle part de sous le bloc, quelle que soit sa hauteur). */
+   (la vague part de sous le bloc, quelle que soit sa hauteur). */
 /* Le fond qui peint les lettres déborde de 0,14 em en haut et en bas, pour couvrir accents et cédilles. */
 .titre-geant__ligne--rouge { color: var(--rouge); padding-block: 0.14em; margin-block: calc(-0.14em + var(--air, 0em)) -0.14em; }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
@@ -383,15 +350,16 @@ html:not(.js) .hero__jalons { display: none; }
     background-size: 1.6em 6em, 100% 100%;
     background-position: 0 -0.4em, 0 0;
     -webkit-background-clip: text; background-clip: text;
-    animation: titre-monte 1.7s cubic-bezier(0.5, 0, 0.2, 1) 0.35s both, hero-vague 2.1s linear 0.35s both;
+    animation: titre-monte 1.7s cubic-bezier(0.5, 0, 0.2, 1) 0.35s both, titre-vague 2.1s linear 0.35s both;
   }
 }
 @keyframes titre-monte { from { background-position-y: calc(100% + 6em), 0; } to { background-position-y: -0.4em, 0; } }
+@keyframes titre-vague { from { background-position-x: 0, 0; } to { background-position-x: -3.2em, 0; } }
 @media (prefers-reduced-motion: reduce) { .titre-geant__ligne--rouge { animation: none; } }
-/* À l'impression, les fonds ne sont pas imprimés : le rouge des titres (pages et accueil) redevient
+/* À l'impression, les fonds ne sont pas imprimés : le rouge des titres redevient
    une simple couleur de texte, sinon le mot disparaît de la feuille. */
 @media print {
-  .titre-geant__ligne--rouge, .hero__accent { color: var(--rouge) !important; background: none !important; animation: none !important; }
+  .titre-geant__ligne--rouge { color: var(--rouge) !important; background: none !important; animation: none !important; }
 }
 
 .page-hero__sous-titre { margin: clamp(1rem, 2.6vh, 1.7rem) 0 0; max-width: none; font: 600 clamp(1.15rem, 2vw, 1.6rem)/1.25 var(--font-display); letter-spacing: -0.025em; color: #f5f5f7; }

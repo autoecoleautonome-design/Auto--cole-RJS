@@ -5,7 +5,7 @@
     <title>Auto-École Autonome, Villefranche-sur-Saône : permis B, conduite accompagnée, code</title>
     <meta name="description" content="Auto-école labellisée à Villefranche-sur-Saône, à 450 m de la gare. Permis B, boîte automatique, conduite accompagnée dès 15 ans, code en ligne et en salle. Qualiopi, CPF, garantie financière. Seconde agence à Belleville-en-Beaujolais." />
     <meta property="og:title" content="Auto-École Autonome, Villefranche-sur-Saône" />
-    <meta property="og:description" content="Ton permis. Une équipe. Un dossier en ligne. Sept enseignants, une heure d'évaluation avant tout devis, un parking privé pour vos leçons." />
+    <meta property="og:description" content="À vous le volant. Du premier démarrage au créneau en ville, progressez à votre rythme. Sept enseignants, une heure d'évaluation avant tout devis, un parking privé pour vos leçons." />
     <meta property="og:image" content="/images/site/flotte.jpg" />
     <script type="application/ld+json">
       {
@@ -34,44 +34,30 @@
   <body>
     <!-- @include header -->
     <main id="contenu">
-      <!-- 1. Haut de page : la phrase géante, et la voiture-école en 3D qui passe devant les lettres.
-           La phrase affichée suit le défilement (data-etape) ; sans JavaScript, la première reste. -->
-      <section class="hero" data-hero data-etape="0" aria-labelledby="hero-title">
+      <!-- 1. Haut de page : la BMW de l'école au crépuscule (photo), le titre géant à gauche,
+           la bande d'informations en bas. Sur téléphone : le texte, puis la voiture entière dessous.
+           Aucun script : tout est du texte et des liens. -->
+      <section class="hero" aria-labelledby="hero-title">
         <div class="hero__scene">
-          <div class="hero__contenu">
-            <div class="hero__haut">
-              <p class="hero__intro">Auto-école labellisée à Villefranche-sur-Saône</p>
-              <div class="hero__textes">
-                <p data-pour="0">Une heure d'évaluation avant tout devis. Vous repartez avec un parcours écrit et chiffré.</p>
-                <p data-pour="1">Sept enseignants, une seule fiche de suivi, cochée par l'enseignant du jour, quel qu'il soit.</p>
-                <p data-pour="2">Pré-inscription gratuite et sans engagement&nbsp;: la liste des pièces se fait toute seule.</p>
-              </div>
-              <a class="btn btn--ghost btn--small hero__lien-parcours" href="#mon-parcours">Mon parcours en 4 questions</a>
-            </div>
-            <div class="hero__milieu">
-              <div class="hero__composition">
-                <h1 class="hero__titre" id="hero-title" aria-label="Ton permis. Une équipe. Un dossier en ligne.">
-                  <span class="hero__phrase" data-pour="0" aria-hidden="true"><span>Ton</span> <span class="hero__accent">permis.</span></span>
-                  <span class="hero__phrase hero__phrase--accentuee" data-pour="1" aria-hidden="true"><span>Une</span> <span class="hero__accent">équipe.</span></span>
-                  <span class="hero__phrase hero__phrase--longue" data-pour="2" aria-hidden="true"><span>Un dossier</span> <span class="hero__accent">en ligne.</span></span>
-                </h1>
-                <div class="hero__sujet" aria-hidden="true">
-                  <img class="hero__affiche" src="/images/site/hero-voiture.webp" width="1600" height="800" alt="" fetchpriority="high" decoding="async" />
-                  <canvas class="hero__canvas" data-hero3d></canvas>
-                </div>
-              </div>
-            </div>
-            <a class="hero__panneau" href="https://autoecoleautonome.com/pre-inscription.html" aria-label="Pré-inscription gratuite"><strong>Pré-<br />inscription</strong><span>gratuite</span></a>
-            <div class="hero__bas">
-              <div class="hero__jalons" aria-hidden="true"><span></span><span></span><span></span></div>
-              <div class="hero__faits">
-                <p class="hero__fait" data-pour="0"><strong>1 350 €</strong><span>le permis B, code et conduite. <a href="/formations.html">Voir les tarifs</a></span></p>
-                <p class="hero__fait" data-pour="1"><strong>4,9/5</strong><span>sur Google, 190 avis. <a href="/avis.html">Lire les avis</a></span></p>
-                <p class="hero__fait" data-pour="2"><strong>48 h</strong><span>ouvrées pour une réponse de Soraya. <a href="https://autoecoleautonome.com/pre-inscription.html">Me pré-inscrire</a></span></p>
-              </div>
-            </div>
+          <div class="hero__decor">
+            <img class="hero__photo" src="/images/site/hero-bmw.webp" width="1586" height="992" alt="BMW Série 1 noire aux couleurs de l'auto-école Autonome, au crépuscule" fetchpriority="high" decoding="async" />
+          </div>
+          <div class="hero__texte">
+            <p class="hero__repere"><b>Permis B</b> Auto-école Autonome</p>
+            <h1 class="titre-geant" id="hero-title"><span class="titre-geant__ligne">À vous le</span> <span class="titre-geant__ligne titre-geant__ligne--rouge">volant.</span></h1>
+            <p class="hero__accroche">Du premier démarrage au créneau en ville, progressez à votre rythme.</p>
+            <p class="hero__actions">
+              <a class="btn btn--red" href="https://autoecoleautonome.com/pre-inscription.html">Pré-inscription gratuite</a>
+              <a class="btn btn--ghost" href="#mon-parcours">Mon parcours en 4 questions</a>
+            </p>
           </div>
         </div>
+        <dl class="hero__fiche">
+          <div><dt>Formation</dt><dd><a href="/formations.html#permis-b">Permis B</a></dd></div>
+          <div><dt>Véhicule</dt><dd>BMW Série 1</dd></div>
+          <div><dt>Boîte de vitesses</dt><dd>Manuelle</dd></div>
+          <div><dt>Contact</dt><dd><a href="tel:+33474623862">04 74 62 38 62</a></dd></div>
+        </dl>
       </section>
 
       <!-- 2. Les chiffres clés, en bandeau -->

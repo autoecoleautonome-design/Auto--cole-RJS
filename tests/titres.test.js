@@ -135,9 +135,12 @@ test("du texte en dehors des lignes d'un titre arrête la construction", () => {
 const css = readFileSync(new URL("../src/css/main.css", import.meta.url), "utf8");
 
 test("l'interligne et l'interlettrage du style sont ceux du calcul", () => {
-  const regle = /\.titre-geant \{[^}]*\}/.exec(css)?.[0] ?? "";
+  // La règle de base du composant (en début de ligne), pas celles qui l'adaptent ailleurs
+  const regle = /^\.titre-geant \{[^}]*\}/m.exec(css)?.[0] ?? "";
   assert.match(regle, new RegExp(`line-height: ${INTERLIGNE};`));
   assert.match(regle, new RegExp(`letter-spacing: ${INTERLETTRAGE}em;`));
+  // Le haut de l'accueil calcule la hauteur de son titre avec le même interligne
+  assert.match(css, new RegExp(`--interligne: ${INTERLIGNE};`));
 });
 
 // --- Les dix pages intérieures ---
