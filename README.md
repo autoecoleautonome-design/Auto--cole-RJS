@@ -20,7 +20,8 @@ automatisent une partie du travail de l'agence.
   (`public/images/site/hero-bmw.webp`, fournie par le gérant, non retouchée) occupe la droite ; à gauche, le titre
   « À vous le volant. » en très grandes capitales (Barlow Condensed, police libre hébergée sur le site dans
   `public/fonts/`), dont la dernière ligne se remplit de rouge comme un liquide ; en bas, une bande rouge de quatre
-  repères (formation, véhicule, boîte de vitesses, téléphone). Sur téléphone et écran debout : le texte, puis la voiture
+  repères (formation, véhicule, boîte de vitesses, téléphone). Les lettres du titre portent un halo bleu nuit : sans
+  lui, le rouge de la marque ne se lirait pas assez sur le ciel de la photo (le contraste est mesuré par le contrôle). Sur téléphone et écran debout : le texte, puis la voiture
   entière dessous (les deux pare-chocs, les roues, le marquage), puis la bande. Tout est du texte et des liens, sans
   script. La mise en page (`src/css/main.css`, bloc `.hero`) calcule la taille de la photo et du titre pour que, sur
   ordinateur, tout tienne dans le premier écran (dès 510 px de haut) sans que le texte passe sur la voiture. Le bouton

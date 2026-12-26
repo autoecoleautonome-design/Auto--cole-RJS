@@ -174,6 +174,7 @@ li { margin-bottom: 0.35em; }
   --e-accroche: clamp(0.65rem, 1.8vh, 1.1rem);
   --e-actions: clamp(0.95rem, 2.6vh, 1.6rem);
   --c-accroche: clamp(1.05rem, 1.3vw, 1.25rem);   /* taille de la phrase */
+  --marge-bande: clamp(14px, 3vh, 28px);          /* espace sous la bande d'informations */
   position: relative; isolation: isolate; overflow: hidden;
   display: flex; flex-direction: column; min-height: var(--hero-h);
   background: linear-gradient(#02153a 25%, #141e31 85%); color: #f5f5f7;
@@ -196,6 +197,21 @@ li { margin-bottom: 0.35em; }
 .hero__photo { position: absolute; top: 0; right: -0.5vw; width: var(--photo); max-width: none; height: 100%; color: transparent; }
 /* Le texte, aligné sur le logo du menu comme le reste du site. */
 .hero__texte { position: relative; z-index: 1; width: min(100% - 2 * var(--gutter), var(--maxw)); margin-inline: auto; padding-top: clamp(1.1rem, 3.4vh, 2rem); }
+/* Le halo du titre. Le rouge de la marque, posé tel quel sur le bleu-violet du ciel de la photo, ne ferait
+   que 1,6 à 2,8 pour 1 de contraste ; il en faut 3 pour un très grand texte. Les lettres du titre portent
+   donc un halo du bleu nuit du haut de la page : serré contre elles, il leur donne un fond sombre (3,5 pour
+   1 avec le rouge), puis il se perd dans le ciel. Le rouge reste celui de la marque, la photo n'est pas
+   retouchée, et rien ne dépend de la taille de l'écran. Le halo est posé sur le titre entier (ses deux
+   lignes ensemble), pas sur la ligne rouge seule : il ne salit pas le pied des lettres blanches. */
+/* Quatre ombres sans décalage, de la plus serrée à la plus large : les deux premières (jamais moins de
+   4 et 6 px, même quand le titre est petit) font le fond sombre au contact des lettres, les deux suivantes
+   le fondu vers le ciel. Mesuré par le contrôle (série M) : 3,2 pour 1 au moins sur tous les écrans. */
+.hero .titre-geant { filter: drop-shadow(0 0 max(0.05em, 4px) rgb(2, 21, 58)) drop-shadow(0 0 max(0.08em, 6px) rgb(2, 21, 58)) drop-shadow(0 0 0.14em rgba(2, 21, 58, 0.9)) drop-shadow(0 0 0.34em rgba(2, 21, 58, 0.55)); }
+/* Couleurs imposées par le visiteur (contraste élevé de Windows) : le texte prend ses couleurs à lui, sans halo. */
+@media (forced-colors: active) { .hero .titre-geant { filter: none; } }
+/* Le halo déborde du titre : le repère au-dessus, la phrase et les boutons en dessous passent devant lui
+   (un élément filtré se peint par-dessus ses voisins ordinaires, sauf ceux qu'on place explicitement devant). */
+.hero__texte > :not(.titre-geant) { position: relative; z-index: 1; }
 .hero__repere { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.65rem; margin: 0 0 var(--e-repere); font: 600 0.9rem/1.2 var(--font); color: #f5f5f7; }
 .hero__repere b { padding: 0.32em 0.62em; border-radius: 7px; background: var(--rouge); color: #fff; font-weight: 700; }
 .hero__accroche { margin: var(--e-accroche) 0 0; max-width: 34rem; font: 500 var(--c-accroche)/1.45 var(--font); letter-spacing: -0.01em; color: #eef0f6; text-wrap: balance; }
@@ -210,7 +226,7 @@ li { margin-bottom: 0.35em; }
 .hero__fiche {
   --cases: 2; --marge-case: 0.8rem;
   position: relative; z-index: 1; display: grid; grid-template-columns: repeat(var(--cases), minmax(0, 1fr));
-  width: min(100% - 2 * var(--gutter), var(--maxw)); margin: 0 auto clamp(14px, 3vh, 28px); padding: 0.3rem 0;
+  width: min(100% - 2 * var(--gutter), var(--maxw)); margin: 0 auto var(--marge-bande); padding: 0.3rem 0;
   border-radius: var(--r-lg); background: var(--rouge); color: #fff;
 }
 .hero__fiche > div { min-width: 0; padding: 0.7rem var(--marge-case); }
@@ -230,8 +246,10 @@ li { margin-bottom: 0.35em; }
    Téléphone (petit bouton rond : 34 px + 1 rem, à 20 px du bord) : la bande garde toute sa largeur,
    mais ses cases s'arrêtent avant le couloir où il passe. */
 @media (max-width: 520px) { .hero__fiche { padding-right: calc(56px + 1rem - var(--gutter)); } }
-/* À partir de 521 px, le bouton affiche son texte « Une question ? » : la bande s'arrête avant lui. */
-@media (min-width: 521px) {
+/* Au-delà de 520 px, le bouton affiche son texte « Une question ? » : la bande s'arrête avant lui.
+   12,75 rem = la largeur de ce bouton avec son texte (174 px environ), ses 20 px de marge et 10 px d'air :
+   à revoir si le texte du bouton change. (520.01 px et non 521 : aucune largeur ne tombe entre les deux cas.) */
+@media (min-width: 520.01px) {
   .hero__fiche { --cote: max(var(--gutter), (100% - var(--maxw)) / 2); width: min(var(--maxw), 100% - 2 * var(--gutter), 100% - var(--cote) - 12.75rem); margin-inline: var(--cote) auto; }
 }
 @media (min-width: 760px) {
@@ -246,7 +264,10 @@ li { margin-bottom: 0.35em; }
       --gauche: max(var(--gutter), (100vw - var(--maxw)) / 2);   /* bord gauche du texte */
       --colonne: clamp(20rem, 30vw, max(27rem, 22vw));   /* largeur gardée pour le texte */
       --ecart: 24px;                          /* entre le texte et le pare-chocs avant */
-      --bande: calc(5.7rem + clamp(14px, 3vh, 28px));   /* hauteur de la bande et de sa marge */
+      /* Trois hauteurs que le calcul doit connaître d'avance (un peu majorées, par sûreté) : la bande
+         d'informations sur une rangée, le repère « Permis B », un bouton. */
+      --h-bande: 5.7rem; --h-repere: 1.75rem; --h-bouton: 2.8rem;
+      --bande: calc(var(--h-bande) + var(--marge-bande));   /* la bande et sa marge */
       --reflet: clamp(12px, 8vh, 96px);
       --toit: clamp(16px, 5vh, 72px);         /* ciel gardé au-dessus du toit */
       --haut: clamp(0.9rem, 10vh - 2.2rem, 5rem);   /* marge au-dessus du texte (petite sur les écrans bas) */
@@ -255,10 +276,11 @@ li { margin-bottom: 0.35em; }
       --photo: max(18rem, min(100vw, 2200px, (var(--hero-h) - var(--bande) - var(--reflet) - var(--toit)) / 0.2752, (100vw - var(--gauche) - var(--colonne) - var(--ecart)) / 0.64));
       /* Ce qu'il reste à gauche du pare-chocs avant (18 px : la barre de défilement du navigateur). */
       --texte-l: calc(100vw - 0.64 * var(--photo) - var(--gauche) - var(--ecart) - 18px);
-      /* La hauteur de tout ce qui entoure le titre dans la colonne : le repère, la phrase (deux
-         lignes), les deux boutons l'un sous l'autre, leurs espaces et une marge en bas. */
-      --lignes: 2; --rangs: 2; --interligne: 0.98;
-      --autour: calc(1.75rem + var(--e-repere) + var(--e-accroche) + var(--lignes) * 1.45 * var(--c-accroche) + var(--e-actions) + var(--rangs) * 2.8rem + (var(--rangs) - 1) * 0.65rem + 1.25rem);
+      /* La hauteur de tout ce qui entoure le titre dans la colonne : le repère, la phrase (deux lignes
+         à 1,45 d'interligne), les deux boutons l'un sous l'autre (0,65 rem entre eux), leurs espaces et
+         1,25 rem de marge en bas. */
+      --interligne: 0.98;   /* celui du titre géant sous 1024 px de large (0,92 au-delà, voir plus bas) */
+      --autour: calc(var(--h-repere) + var(--e-repere) + var(--e-accroche) + 2 * 1.45 * var(--c-accroche) + var(--e-actions) + 2 * var(--h-bouton) + 0.65rem + 1.25rem);
     }
     .hero__scene { padding-bottom: 0; }
     .hero__photo { right: 0; -webkit-mask-image: linear-gradient(to right, transparent, #000 12%); mask-image: linear-gradient(to right, transparent, #000 12%); }
@@ -284,6 +306,7 @@ li { margin-bottom: 0.35em; }
   .hero__decor { position: static; height: auto; margin-top: 1rem; background: none; -webkit-mask-image: none; mask-image: none; }
   .hero__photo { position: static; width: 100%; height: auto; -webkit-mask-image: none; mask-image: none; }
   .hero .hero__texte > * { max-width: none; }
+  .hero .titre-geant { filter: none; }   /* pas de halo sur le papier */
   .hero__repere, .hero__accroche { color: var(--encre); }
   .hero__repere b { padding: 0; background: none; color: var(--rouge); }
   .hero__actions { display: none; }
@@ -295,8 +318,6 @@ li { margin-bottom: 0.35em; }
 .section__head .eyebrow-red { color: var(--rouge-vif); font-size: clamp(1rem, 1.6vw, 1.3rem); }
 .section:not(.section--dark) .eyebrow-red, .section:not(.section--dark) .section__head .eyebrow-red { color: var(--rouge); }
 .hero__cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
-.hero__facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0; margin: 1.6rem 0 0; list-style: none; }
-.hero__facts li { margin: 0; }
 
 /* --- Sections ----------------------------------------------------------- */
 .section { padding-block: clamp(80px, 12vw, 160px); }

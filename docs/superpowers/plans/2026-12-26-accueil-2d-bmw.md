@@ -23,6 +23,7 @@ La maquette de référence (`index.html`, `style.css` du dossier) n'est pas copi
 - **En-tête non dupliqué.** Le logo, le menu « L'école / La voiture / Contact » et le bouton « Nous appeler » de la maquette ne sont pas repris : le menu du site (vraies pages, téléphone, pré-inscription) est déjà au-dessus. Les trois petites fenêtres de présentation de la maquette disparaissent avec ce menu.
 - **Deux actions ajoutées** sous la phrase, absentes de la maquette mais présentes sur l'accueil actuel : « Pré-inscription gratuite » et « Mon parcours en 4 questions ».
 - **Pas de sélecteur d'ambiance** (graphite, ivoire) : facultatif d'après la notice, sans utilité pour un visiteur.
+- **Après la relecture** (voir le registre du chantier) : les lettres du titre portent un halo bleu nuit, pour que le rouge de la marque atteigne le contraste demandé sur le ciel de la photo (3 pour 1 ; il n'en faisait que 1,6 à 2,8) ; sur téléphone, le bouton rond du Copilote n'apparaît qu'une fois la voiture dégagée et les textes de la bande lui laissent un couloir ; la garantie « tout tient dans le premier écran » vaut à partir de 510 px de hauteur de fenêtre.
 - **Rien n'est publié** avant l'accord du gérant sur l'aperçu (ordinateur et téléphone).
 
 ## Global Constraints

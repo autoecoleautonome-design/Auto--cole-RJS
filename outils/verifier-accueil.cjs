@@ -152,6 +152,13 @@ async function couleurs(page, zone) {
  */
 async function ecartVoiture(page) {
   await page.addStyleTag({ content: ".copilote { visibility: hidden !important; }" });
+  // La photo est chargée, mais le navigateur peut ne pas l'avoir encore dessinée (elle est décodée à part) :
+  // on attend qu'elle le soit, sinon on photographierait le dégradé qui l'attend
+  await page.evaluate(async () => {
+    const img = document.querySelector("section.hero .hero__photo");
+    try { await img.decode(); } catch (e) { /* photo absente : la comparaison le dira */ }
+    await new Promise((suite) => requestAnimationFrame(() => requestAnimationFrame(suite)));
+  });
   const z = await page.evaluate((V) => {
     const img = document.querySelector("section.hero .hero__photo");
     const p = img.getBoundingClientRect();
@@ -170,17 +177,22 @@ async function ecartVoiture(page) {
     const a = grille(vu, 0, 0, vu.width, vu.height);
     const lv = (V.d - V.g) * photo.naturalWidth;
     const b = grille(photo, V.g * photo.naturalWidth + z.debut * lv, V.h * photo.naturalHeight, z.part * lv, (V.b - V.h) * photo.naturalHeight);
-    let somme = 0;
-    for (let k = 0; k < a.length; k += 4) somme += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]);
-    return { ecart: somme / (L * H * 3) };
+    let somme = 0, avant = 0, nAvant = 0;
+    for (let k = 0; k < a.length; k += 4) {
+      const e = Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]);
+      somme += e;
+      // l'avant de la voiture : le premier sixième de sa longueur (pare-chocs, calandre, phare gauche)
+      if (z.debut === 0 && ((k / 4) % L) < L / 6) { avant += e; nAvant++; }
+    }
+    return { ecart: somme / (L * H * 3), avant: nAvant ? avant / (nAvant * 3) : 0 };
   }, { donnees: vue.toString("base64"), z, V: VOITURE });
 }
 
 // Les textes du haut de page dont on mesure le contraste, avec le minimum exigé (règles d'accessibilité
 // WCAG, niveau AA : 3 pour 1 pour un très grand texte, 4,5 pour 1 pour un texte courant).
 const TEXTES_A_CONTRASTER = [
-  ["la première ligne du titre", ".hero .titre-geant__ligne:not(.titre-geant__ligne--rouge)", 3],
-  ["la ligne rouge du titre", ".hero .titre-geant__ligne--rouge", 3],
+  ["la première ligne du titre", ".hero .titre-geant__ligne:not(.titre-geant__ligne--rouge)", 3, "capitales"],
+  ["la ligne rouge du titre", ".hero .titre-geant__ligne--rouge", 3, "capitales"],
   ["l'étiquette « Permis B »", ".hero__repere b", 4.5],
   ["le repère « Auto-école Autonome »", ".hero__repere", 4.5, "texte direct"],
   ["la phrase", ".hero__accroche", 4.5],
@@ -196,38 +208,47 @@ const STYLE_SANS_LETTRES = `
   .hero .titre-geant__ligne--rouge { background-image: none !important; }`;
 
 /**
- * Contraste réel de chaque texte du haut de page avec ce qui est peint derrière lui (la photo, un
- * dégradé, un fond rouge…). On photographie la page avec les lettres, puis sans : là où l'image a
- * changé se trouvent les lettres. Pour chaque texte : la couleur des lettres (la plus fréquente au
- * cœur des traits) et, point par point, le contraste avec le fond. Rend la médiane et le 5e centile
- * (95 % des points font mieux).
+ * Contraste réel de chaque texte du haut de page avec ce qui est peint autour de ses lettres (la photo, un
+ * dégradé, un fond rouge, ou le halo sombre qui entoure les lettres du titre).
+ * On photographie la page avec les lettres, puis sans : là où l'image a changé se trouvent les lettres, et
+ * leur couleur est la plus fréquente au cœur des traits. Le fond est mesuré de deux façons, et on garde,
+ * point par point, ce que voit l'œil :
+ *   - textes courants : ce qui est peint sous les lettres (la photo sans les lettres) ;
+ *   - lignes du titre (« capitales ») : ce qui touche les lettres, sur une couronne de 3 à 6 px autour
+ *     d'elles, dans la photo AVEC les lettres — c'est là que se trouve leur halo, qui disparaîtrait avec elles.
+ * Rend la médiane et le 5e centile (95 % des points font mieux).
  */
 async function contrastes(page) {
   // Le bouton flottant du Copilote ne doit figurer sur aucune des deux photos
   await page.addStyleTag({ content: ".copilote { visibility: hidden !important; }" });
   // Les boîtes de chaque texte, en coordonnées de la page entière (la bande peut être sous le premier écran).
   // « texte direct » : seulement le texte posé directement dans l'élément, pas celui de ses enfants.
+  // « capitales » (lignes du titre, dont les boîtes se chevauchent) : seulement la bande des capitales de
+  // chaque rangée, du haut des lettres à leur pied, sans les lettres de la ligne voisine.
   const zones = await page.evaluate((liste) => liste.map(([nom, selecteur, mini, mode]) => {
     const boites = [];
     for (const el of document.querySelectorAll(selecteur)) {
       const noeuds = mode === "texte direct" ? [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()) : [el];
+      const corps = parseFloat(getComputedStyle(el).fontSize);
       for (const n of noeuds) {
         const r = document.createRange();
         r.selectNodeContents(n);
         for (const b of r.getClientRects()) {
           const g = Math.max(0, b.left), d = Math.min(document.documentElement.clientWidth, b.right);
-          if (d - g >= 2 && b.height >= 2) boites.push({ x: Math.floor(g + scrollX), y: Math.floor(b.top + scrollY), width: Math.ceil(d - g), height: Math.ceil(b.height) });
+          // Barlow Condensed : la boîte d'une rangée fait 1,2 corps ; les capitales (0,70 corps) y commencent à 0,30 corps du haut
+          const haut = mode === "capitales" ? b.top + 0.31 * corps : b.top, hauteur = mode === "capitales" ? 0.68 * corps : b.height;
+          if (d - g >= 2 && hauteur >= 2) boites.push({ x: Math.floor(g + scrollX), y: Math.floor(haut + scrollY), width: Math.ceil(d - g), height: Math.ceil(hauteur) });
         }
       }
     }
-    return { nom, mini, boites };
+    return { nom, mini, couronne: mode === "capitales", boites };
   }), TEXTES_A_CONTRASTER);
   const photos = async () => { const t = []; for (const z of zones) t.push(await Promise.all(z.boites.map((b) => page.screenshot({ clip: b, fullPage: true })))); return t; };
   const avec = await photos();
   await page.addStyleTag({ content: STYLE_SANS_LETTRES });
   const sans = await photos();
   return page.evaluate(async ({ zones, avec, sans }) => {
-    const points = async (donnees) => {
+    const image = async (donnees) => {
       const img = new Image();
       img.src = "data:image/png;base64," + donnees;
       await img.decode();
@@ -235,28 +256,52 @@ async function contrastes(page) {
       c.width = img.width; c.height = img.height;
       const ctx = c.getContext("2d");
       ctx.drawImage(img, 0, 0);
-      return ctx.getImageData(0, 0, c.width, c.height).data;
+      return { l: img.width, h: img.height, px: ctx.getImageData(0, 0, c.width, c.height).data };
     };
     const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     const lum = (r, v, b) => 0.2126 * lin(r) + 0.7152 * lin(v) + 0.0722 * lin(b);
+    const mediane = (t) => [...t].sort((x, y) => x - y)[Math.floor(t.length / 2)];
     const resultats = [];
     for (let i = 0; i < zones.length; i++) {
-      const lettres = [], fonds = [];
-      for (let j = 0; j < zones[i].boites.length; j++) {
-        const a = await points(avec[i][j]), s = await points(sans[i][j]);
-        for (let k = 0; k < a.length; k += 4) {
-          const ecart = Math.abs(a[k] - s[k]) + Math.abs(a[k + 1] - s[k + 1]) + Math.abs(a[k + 2] - s[k + 2]);
-          if (ecart > 90) { lettres.push([a[k], a[k + 1], a[k + 2], ecart]); fonds.push(lum(s[k], s[k + 1], s[k + 2])); }
-        }
+      const paires = [];
+      for (let j = 0; j < zones[i].boites.length; j++) paires.push([await image(avec[i][j]), await image(sans[i][j])]);
+      // 1. Les lettres : là où l'image change quand on les retire ; leur couleur : la médiane du cœur des traits
+      const candidats = [];
+      for (const [a, s] of paires) for (let k = 0; k < a.px.length; k += 4) {
+        const ecart = Math.abs(a.px[k] - s.px[k]) + Math.abs(a.px[k + 1] - s.px[k + 1]) + Math.abs(a.px[k + 2] - s.px[k + 2]);
+        if (ecart > 90) candidats.push([a.px[k], a.px[k + 1], a.px[k + 2], ecart]);
       }
-      if (lettres.length < 30) { resultats.push({ nom: zones[i].nom, mini: zones[i].mini, points: lettres.length }); continue; }
-      // La couleur des lettres : médiane des points les plus éloignés du fond (le cœur des traits, sans les bords adoucis)
-      const coeur = [...lettres].sort((x, y) => y[3] - x[3]).slice(0, Math.max(10, Math.round(lettres.length / 4)));
-      const mediane = (t) => [...t].sort((x, y) => x - y)[Math.floor(t.length / 2)];
+      if (candidats.length < 30) { resultats.push({ nom: zones[i].nom, mini: zones[i].mini, points: candidats.length }); continue; }
+      const coeur = [...candidats].sort((x, y) => y[3] - x[3]).slice(0, Math.max(10, Math.round(candidats.length / 4)));
       const couleur = [0, 1, 2].map((n) => mediane(coeur.map((p) => p[n])));
       const lt = lum(...couleur);
+      const estLettre = (px, k) => Math.abs(px[k] - couleur[0]) + Math.abs(px[k + 1] - couleur[1]) + Math.abs(px[k + 2] - couleur[2]) < 60;
+      // 2. Le fond, point par point
+      const fonds = [];
+      for (const [a, s] of paires) {
+        if (!zones[i].couronne) {
+          // sous les lettres
+          for (let k = 0; k < a.px.length; k += 4) if (estLettre(a.px, k)) fonds.push(lum(s.px[k], s.px[k + 1], s.px[k + 2]));
+          continue;
+        }
+        // autour des lettres : distance (en pixels) de chaque point à la lettre la plus proche, par deux balayages
+        const d = new Uint16Array(a.l * a.h).fill(999);
+        for (let y = 0; y < a.h; y++) for (let x = 0; x < a.l; x++) if (estLettre(a.px, 4 * (y * a.l + x))) d[y * a.l + x] = 0;
+        for (let y = 0; y < a.h; y++) for (let x = 0; x < a.l; x++) {
+          const q = y * a.l + x;
+          if (x > 0) d[q] = Math.min(d[q], d[q - 1] + 1);
+          if (y > 0) d[q] = Math.min(d[q], d[q - a.l] + 1);
+        }
+        for (let y = a.h - 1; y >= 0; y--) for (let x = a.l - 1; x >= 0; x--) {
+          const q = y * a.l + x;
+          if (x < a.l - 1) d[q] = Math.min(d[q], d[q + 1] + 1);
+          if (y < a.h - 1) d[q] = Math.min(d[q], d[q + a.l] + 1);
+        }
+        for (let q = 0; q < d.length; q++) if (d[q] >= 3 && d[q] <= 6) fonds.push(lum(a.px[4 * q], a.px[4 * q + 1], a.px[4 * q + 2]));
+      }
+      if (fonds.length < 30) { resultats.push({ nom: zones[i].nom, mini: zones[i].mini, points: fonds.length }); continue; }
       const rapports = fonds.map((lf) => (Math.max(lt, lf) + 0.05) / (Math.min(lt, lf) + 0.05)).sort((x, y) => x - y);
-      resultats.push({ nom: zones[i].nom, mini: zones[i].mini, points: lettres.length, couleur: `rgb(${couleur.join(", ")})`, mediane: rapports[Math.floor(rapports.length / 2)], p05: rapports[Math.floor(rapports.length * 0.05)] });
+      resultats.push({ nom: zones[i].nom, mini: zones[i].mini, points: fonds.length, couleur: `rgb(${couleur.join(", ")})`, mediane: rapports[Math.floor(rapports.length / 2)], p05: rapports[Math.floor(rapports.length * 0.05)] });
     }
     return resultats;
   }, { zones, avec: avec.map((l) => l.map((b) => b.toString("base64"))), sans: sans.map((l) => l.map((b) => b.toString("base64"))) });
@@ -286,7 +331,9 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
   verifier(Math.abs(m.photo.l / m.photo.ht - 1586 / 992) < 0.01, `${nom} : la photo est déformée (${(m.photo.l / m.photo.ht).toFixed(3)} de large pour 1 de haut, au lieu de 1,599)`);
   for (const v of m.voiles) {
     verifier(v.visible && v.opacite > 0.99, `${nom} : « ${v.nom} » est caché ou en partie transparent (opacité ${v.opacite})`);
-    verifier(v.filtre === "none" && v.rognage === "none", `${nom} : « ${v.nom} » est filtré ou rogné (${v.filtre !== "none" ? v.filtre : v.rognage})`);
+    // Seul filtre voulu : le halo du titre (des ombres portées, rien d'autre)
+    const halo = v.nom === "h1" && /^(drop-shadow\([^()]*(\([^()]*\))?[^()]*\)\s*)+$/.test(v.filtre);
+    verifier((v.filtre === "none" || halo) && v.rognage === "none", `${nom} : « ${v.nom} » est filtré ou rogné (${v.filtre !== "none" ? v.filtre : v.rognage})`);
   }
   // Aucun bloc du haut de page n'empiète sur un autre (les cases de la bande : entre elles seulement)
   for (let i = 0; i < m.blocs.length; i++) for (let j = i + 1; j < m.blocs.length; j++) {
@@ -397,7 +444,8 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
       if (ok) {
         const v = await ecartVoiture(page);
         verifier(v.ecart <= ECART_VOITURE_MAX, `${nom} : la voiture ne se voit pas comme sur la photo (${v.raison || `écart de ${v.ecart.toFixed(1)} avec le fichier, ${ECART_VOITURE_MAX} au plus : masquée, effacée, assombrie ou déformée`})`);
-        if (process.env.DETAIL) console.log(`  ${nom} voiture : écart ${v.ecart.toFixed(2)}`);
+        if (!v.raison) verifier(v.avant <= ECART_VOITURE_MAX, `${nom} : l'avant de la voiture (pare-chocs, phare) ne se voit pas comme sur la photo (écart de ${v.avant.toFixed(1)}, ${ECART_VOITURE_MAX} au plus) : quelque chose l'assombrit ou le recouvre`);
+        if (process.env.DETAIL) console.log(`  ${nom} voiture : écart ${v.ecart.toFixed(2)}, avant ${(v.avant || 0).toFixed(2)}`);
       }
       await contexte.close();
     }
@@ -583,7 +631,9 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
   // M. Contraste : chaque texte se lit sur ce qui est réellement peint derrière lui (la photo du crépuscule,
   //    le rouge de la bande…), une fois le rouge monté dans le titre
   if (SERIES.includes("M")) {
-    for (const [l, h] of [[1920, 947], [1536, 738], [1366, 651], [1280, 720], [1024, 768], [2560, 1300], [820, 1180], [390, 844], [320, 568]]) {
+    // … dont des fenêtres presque carrées (la moitié d'un grand écran) : le titre y est énorme et descend sur la photo
+    for (const [l, h] of process.env.FENETRES ? FENETRES : [[1920, 947], [1536, 738], [1366, 651], [1280, 720], [1024, 768], [2560, 1300], [1024, 520], [1600, 600], [2560, 800],
+      [820, 1180], [390, 844], [320, 568], [1280, 1310], [1200, 1199], [1024, 1100], [900, 950], [761, 760]]) {
       const { contexte, page } = await ouvrir(l, h);
       await charger(page);
       await page.waitForTimeout(2700);

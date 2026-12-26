@@ -141,6 +141,10 @@ test("l'interligne et l'interlettrage du style sont ceux du calcul", () => {
   assert.match(regle, new RegExp(`letter-spacing: ${INTERLETTRAGE}em;`));
   // Le haut de l'accueil calcule la hauteur de son titre avec le même interligne
   assert.match(css, new RegExp(`--interligne: ${INTERLIGNE};`));
+  // … et, sous 1024 px de large, avec celui que le titre prend sur les écrans étroits
+  const etroit = /@media \(max-width: 1023px\) \{ \.titre-geant \{ line-height: ([\d.]+); \} \}/.exec(css);
+  assert.ok(etroit, "l'interligne du titre sur écran étroit est défini");
+  assert.match(css, new RegExp(`--interligne: ${etroit[1]};`), "le haut de l'accueil utilise le même sous 1024 px");
 });
 
 // --- Les dix pages intérieures ---
