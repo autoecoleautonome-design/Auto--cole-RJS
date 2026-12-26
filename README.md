@@ -21,6 +21,11 @@ automatisent une partie du travail de l'agence.
   passe **devant** les lettres. Le bouton principal est un panneau routier rond. Mise en page différente écran debout /
   écran couché (`src/css/main.css`) : la taille du titre est calculée pour que rien ne soit coupé et que la voiture tienne
   dans l'écran ; les trois phrases au défilement sont pilotées par `src/js/hero.js`.
+- **Pages intérieures : le même titre géant.** Chaque page (permis & tarifs, code, financements, inscription, planning,
+  label, avis, contact, informations légales, page introuvable) ouvre sur son titre en très grandes capitales, découpé en
+  deux ou trois lignes ; la dernière est rouge et se remplit comme un liquide au chargement. La taille se règle toute
+  seule d'après le texte (`src/build/titres.js`, calcul testé) : pour changer un titre, il suffit de modifier ses lignes
+  dans la page. Pas de voiture ici : elle reste la signature de l'accueil.
 - **Animation 3D** (Three.js) : une grande berline deux tons, noir brillant et rouge de la marque, modélisée entièrement par le code
   (`src/js/car.js`), avec l'enseigne « AUTO-ÉCOLE » sur le toit. Elle est rendue « détourée » (fond transparent, reflets de
   studio sur la peinture) ; le défilement de la page la fait tourner et elle suit un peu la souris (`src/js/hero3d.js`).
@@ -182,6 +187,12 @@ npx vite preview --port 4173
 
 ```bash
 node outils/verifier-accueil.cjs
+```
+
+Même principe pour le titre géant des dix pages intérieures (13 tailles d'écran par page, et les mêmes cas difficiles) :
+
+```bash
+node outils/verifier-pages.cjs
 ```
 
 Structure détaillée et règles : voir `CLAUDE.md`.
