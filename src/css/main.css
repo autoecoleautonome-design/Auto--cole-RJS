@@ -73,7 +73,9 @@ a { color: var(--lien); text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--lien-sombre); outline-offset: 3px; border-radius: 6px; }
 
-h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; margin: 0 0 0.45em; }
+/* overflow-wrap : un mot plus large que l'écran (petit téléphone, texte agrandi par le visiteur) se coupe
+   au lieu de faire défiler toute la page de côté. */
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; margin: 0 0 0.45em; overflow-wrap: break-word; }
 h1 { font-size: clamp(2.8rem, 7vw, 5.6rem); }
 h2 { font-size: clamp(2.2rem, 5vw, 3.8rem); }
 h3 { font-size: clamp(1.3rem, 2vw, 1.7rem); letter-spacing: -0.025em; }
@@ -198,7 +200,9 @@ li { margin-bottom: 0.35em; }
 .hero__repere b { padding: 0.32em 0.62em; border-radius: 7px; background: var(--rouge); color: #fff; font-weight: 700; }
 .hero__accroche { margin: var(--e-accroche) 0 0; max-width: 34rem; font: 500 var(--c-accroche)/1.45 var(--font); letter-spacing: -0.01em; color: #eef0f6; text-wrap: balance; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin: var(--e-actions) 0 0; max-width: none; }
-.hero__actions .btn { font-size: 0.9375rem; padding: 0.95em 1.3em; white-space: nowrap; }
+/* Le texte d'un bouton tient sur une ligne ; il ne se replie que s'il ne peut pas faire autrement
+   (petit téléphone dont le visiteur a agrandi le texte), plutôt que de sortir de l'écran. */
+.hero__actions .btn { max-width: 100%; font-size: 0.9375rem; line-height: 1.15; padding: 0.95em 1.3em; text-align: center; }
 @media (max-width: 520px) { .hero__actions .btn { flex: 1 1 auto; } }   /* téléphone : boutons sur toute la largeur */
 /* La bande d'informations : quatre repères, en rouge de la marque ; deux colonnes, puis quatre.
    La taille des valeurs suit la largeur de la bande : la plus longue (le téléphone, 5,33 fois sa
@@ -221,8 +225,12 @@ li { margin-bottom: 0.35em; }
 .hero__fiche a { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; text-decoration-color: rgba(255, 255, 255, 0.6); }
 .hero__fiche a:hover { text-decoration-color: #fff; }
 .hero__fiche a:focus-visible, .hero__actions .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-/* À partir de 521 px, le bouton « Une question ? » du Copilote (fixé en bas à droite de l'écran)
-   affiche son texte : la bande s'arrête avant lui, pour que le téléphone ne soit jamais caché. */
+/* Le bouton du Copilote reste fixé en bas à droite de l'écran pendant qu'on fait défiler : il ne doit
+   jamais pouvoir cacher un texte de la bande.
+   Téléphone (petit bouton rond : 34 px + 1 rem, à 20 px du bord) : la bande garde toute sa largeur,
+   mais ses cases s'arrêtent avant le couloir où il passe. */
+@media (max-width: 520px) { .hero__fiche { padding-right: calc(56px + 1rem - var(--gutter)); } }
+/* À partir de 521 px, le bouton affiche son texte « Une question ? » : la bande s'arrête avant lui. */
 @media (min-width: 521px) {
   .hero__fiche { --cote: max(var(--gutter), (100% - var(--maxw)) / 2); width: min(var(--maxw), 100% - 2 * var(--gutter), 100% - var(--cote) - 12.75rem); margin-inline: var(--cote) auto; }
 }
@@ -615,7 +623,7 @@ li { margin-bottom: 0.35em; }
   border-radius: var(--r-xl); padding: clamp(40px, 7vw, 96px) clamp(28px, 6vw, 80px); color: #fff;
   background: radial-gradient(80% 120% at 100% 0%, #ff4b55 0%, transparent 55%), radial-gradient(70% 120% at 0% 100%, #7a0b17 0%, transparent 60%), #0b0b0d;
 }
-.cta-band h2 { max-width: 16ch; margin: 0; }
+.cta-band h2 { max-width: 16ch; min-width: 0; margin: 0; }   /* min-width : le titre peut rétrécir, son mot le plus long se coupe au besoin */
 .cta-band__inner { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 2rem; }
 
 /* --- Pied de page (sobre, façon Apple) ---------------------------------- */

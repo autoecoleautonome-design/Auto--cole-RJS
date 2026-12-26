@@ -1,13 +1,14 @@
 // Contrôle le haut de l'accueil dans un vrai navigateur : la photo de la BMW à droite, le texte à
 // gauche (ou la voiture sous le texte sur téléphone), rien de coupé, rien qui déborde, la voiture
 // entière et jamais recouverte, et les cas difficiles (police ou photo absente, zoom, impression,
-// animations réduites, sans JavaScript). Il contrôle aussi l'outil « 4 questions » de la même page.
+// animations réduites, sans JavaScript, barre de défilement classique, texte agrandi). Il contrôle
+// aussi l'outil « 4 questions » de la même page.
 // Les tests de `npm test` ne voient pas la mise en page : ce script le fait.
 //
 //   npm run build && npx vite preview --port 4173 &
 //   node outils/verifier-accueil.cjs [adresse] [séries]
 //
-// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJ)
+// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJKL)
 // Pour n'essayer que certaines tailles : FENETRES="800x500,500x500" node outils/verifier-accueil.cjs … A
 // Pour vérifier qu'il sait échouer, on peut lui faire abîmer le style : CSS_AJOUTER='.hero__fiche{margin-top:-60px}' node …
 //
@@ -15,7 +16,7 @@
 const { chromium } = require("playwright");
 
 const URL_SITE = process.argv[2] || "http://localhost:4173/";
-const SERIES = (process.argv[3] || "ABCDEFGHIJ").toUpperCase();
+const SERIES = (process.argv[3] || "ABCDEFGHIJKL").toUpperCase();
 
 // Tailles de fenêtre réelles : écrans d'ordinateur courants (navigateur ouvert), tablettes, téléphones,
 // puis quelques formats inhabituels (fenêtre très basse, carrée, écran ultra-large).
@@ -69,6 +70,7 @@ const mesurer = (VOITURE) => {
     fiche: hero.querySelector(".hero__fiche") ? rect(hero.querySelector(".hero__fiche")) : null,
     valeurs: [...hero.querySelectorAll(".hero__fiche dd")].map((dd) => ({ texte: boites(dd), case: rect(dd.parentElement) })),
     copilote: q(".copilote__fab") ? rect(q(".copilote__fab")) : null,
+    ficheTextes: [...hero.querySelectorAll(".hero__fiche dt, .hero__fiche dd")].flatMap(boites),
     police: style.fontFamily,
     policeChargee: document.fonts.check('900 40px "Barlow Condensed"'),
     graisse: style.fontWeight,
@@ -119,9 +121,10 @@ const lignes = (boites) => {
 const croise = (a, b, marge = 2) => a.g < b.d - marge && a.d > b.g + marge && a.h < b.b - marge && a.b > b.h + marge;
 
 /** Ce qui doit être vrai à toutes les tailles. */
-function controler(m, nom, { policeAbsente = false, photoAbsente = false, tailleMin = 44 } = {}) {
-  // Avec la police de secours, plus large, le titre se replie : on n'exige plus que tout tienne dans le premier écran
-  const premierEcran = !policeAbsente;
+function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteAgrandi = false, tailleMin = 44 } = {}) {
+  // Avec la police de secours (plus large, le titre se replie) ou un texte agrandi par le visiteur,
+  // on n'exige plus que tout tienne dans le premier écran : seulement que rien ne se chevauche ni ne déborde
+  const premierEcran = !policeAbsente && !texteAgrandi;
   verifier(!m.absent, `${nom} : le haut de page n'a pas ${m.absent}`);
   if (m.absent) return false;
   verifier(m.defilementH <= 0, `${nom} : la page défile horizontalement (${m.defilementH} px)`);
@@ -146,10 +149,15 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, taille
     verifier(m.valeurs.length === 4, `${nom} : la bande n'a pas ses quatre informations`);
     for (const v of m.valeurs) {
       for (const b of v.texte) verifier(b.g >= v.case.g - 0.6 && b.d <= v.case.d + 0.6, `${nom} : une information dépasse de sa case dans la bande (${Math.round(b.d - v.case.d)} px)`);
-      if (!policeAbsente) verifier(lignes(v.texte) === 1, `${nom} : une information de la bande passe sur ${lignes(v.texte)} lignes`);
+      if (!policeAbsente && !texteAgrandi) verifier(lignes(v.texte) === 1, `${nom} : une information de la bande passe sur ${lignes(v.texte)} lignes`);
     }
-    // Le bouton du Copilote, fixé en bas à droite de l'écran, ne doit pas cacher la bande quand elle est à l'écran
-    if (m.copilote && m.largeur > 520 && m.fiche.b <= m.hauteur) verifier(!croise(m.fiche, m.copilote, 0), `${nom} : le bouton du Copilote passe sur la bande d'informations`);
+    // Le bouton du Copilote reste fixé en bas à droite de l'écran pendant qu'on fait défiler : où que soit la
+    // bande, il ne doit pouvoir cacher aucun de ses textes. Grand bouton (texte « Une question ? ») : la bande
+    // s'arrête avant lui. Petit bouton rond (téléphone) : les textes de la bande s'arrêtent avant lui.
+    if (m.copilote) {
+      if (m.largeur > 520) verifier(m.fiche.d <= m.copilote.g, `${nom} : le bouton du Copilote peut passer sur la bande d'informations (elle dépasse de ${Math.round(m.fiche.d - m.copilote.g)} px sous lui)`);
+      else for (const b of m.ficheTextes) verifier(b.d <= m.copilote.g - 2, `${nom} : le bouton du Copilote peut cacher un texte de la bande (${Math.round(b.d - m.copilote.g + 2)} px)`);
+    }
   }
 
   // Le titre : celui du site, en très grand, dernière ligne rouge
@@ -178,16 +186,20 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, taille
 
 (async () => {
   const navigateur = await chromium.launch();
-  const ouvrir = async (largeur, hauteur, options = {}) => {
-    const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, ...options });
+  // Le même navigateur avec la barre de défilement classique des ordinateurs sous Windows (elle prend
+  // une quinzaine de pixels sur la largeur ; par défaut, le navigateur de contrôle la masque)
+  const navigateurAvecBarre = SERIES.includes("K") ? await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] }) : null;
+  const ouvrir = async (largeur, hauteur, options = {}, { style = "", avecBarre = false } = {}) => {
+    const contexte = await (avecBarre ? navigateurAvecBarre : navigateur).newContext({ viewport: { width: largeur, height: hauteur }, ...options });
     const page = await contexte.newPage();
     page.setDefaultTimeout(30000);
-    // Pour vérifier que ce contrôle sait échouer, on abîme le style du site en lui ajoutant des règles
-    // (dans la feuille de style elle-même : cela marche aussi sans JavaScript).
-    if (process.env.CSS_AJOUTER) {
+    // Du style ajouté à celui du site (dans la feuille de style elle-même : cela marche aussi sans
+    // JavaScript) : par une série (texte agrandi), ou pour vérifier que ce contrôle sait échouer (CSS_AJOUTER).
+    const ajout = [style, process.env.CSS_AJOUTER].filter(Boolean).join("\n");
+    if (ajout) {
       await page.route(/\.css(\?|$)/, async (route) => {
         const reponse = await route.fetch();
-        await route.fulfill({ response: reponse, body: (await reponse.text()) + "\n" + process.env.CSS_AJOUTER });
+        await route.fulfill({ response: reponse, body: (await reponse.text()) + "\n" + ajout });
       });
     }
     return { contexte, page };
@@ -364,6 +376,31 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, taille
       verifier(n === 0, `${l}×${h} sans JavaScript : la zone rouge recouvre ${n} ligne(s) des questions`);
       const caches = await page.evaluate(() => [...document.querySelectorAll("main section, main .reveal")].filter((el) => getComputedStyle(el).opacity === "0").length);
       verifier(caches === 0, `${l}×${h} sans JavaScript : ${caches} bloc(s) de la page restent invisibles`);
+      await contexte.close();
+    }
+  }
+
+  // K. Avec la barre de défilement classique (ordinateurs sous Windows) : l'écran utile est plus étroit
+  //    que la fenêtre, les calculs en « largeur de fenêtre » ne doivent rien décaler
+  if (SERIES.includes("K")) {
+    for (const [l, h] of [[1366, 651], [1280, 720], [1920, 947], [1536, 738], [1024, 768], [820, 1180]]) {
+      const { contexte, page } = await ouvrir(l, h, {}, { avecBarre: true });
+      await charger(page);
+      const barre = await page.evaluate(() => innerWidth - document.documentElement.clientWidth);
+      verifier(barre >= 10, `${l}×${h} avec barre de défilement : la barre n'est pas apparue (le contrôle ne vérifie rien)`);
+      controler(await page.evaluate(mesurer, VOITURE), `${l}×${h} avec barre de défilement`);
+      await contexte.close();
+    }
+    await navigateurAvecBarre.close();
+  }
+
+  // L. Texte agrandi à 150 % par le visiteur (réglage du navigateur ou du téléphone) : rien ne déborde,
+  //    rien ne passe sur la voiture ; le haut de page peut alors dépasser le premier écran
+  if (SERIES.includes("L")) {
+    for (const [l, h] of [[320, 568], [390, 844], [820, 1180], [1024, 768], [1366, 651], [1920, 947]]) {
+      const { contexte, page } = await ouvrir(l, h, {}, { style: "html{font-size:150%}" });
+      await charger(page);
+      controler(await page.evaluate(mesurer, VOITURE), `${l}×${h} texte agrandi à 150 %`, { texteAgrandi: true });
       await contexte.close();
     }
   }
