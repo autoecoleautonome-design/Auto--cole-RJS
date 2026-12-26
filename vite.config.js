@@ -4,6 +4,7 @@ import { resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderAvisList } from "./src/build/avis.js";
 import { prefixBase } from "./src/build/base.js";
+import { habillerTitres } from "./src/build/titres.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -38,6 +39,8 @@ function partials() {
           );
         }
         out = out.replace(/<!--\s*@avis-list\s*-->/g, () => renderAvisList());
+        // Titres géants des pages intérieures : taille calculée d'après leur texte.
+        out = habillerTitres(out);
         // Emplacements photo : <figure class="media is-empty" data-photo="nom.jpg">.
         // Si public/images/site/nom.jpg existe, la photo est insérée ; sinon le dégradé reste.
         out = out.replace(/<figure class="media is-empty"([^>]*?)data-photo="([^"]+)"([^>]*)><\/figure>/g, (m, a, file, b) =>
