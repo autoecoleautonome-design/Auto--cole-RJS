@@ -207,7 +207,9 @@ node outils/verifier-accueil.cjs
 
 Ce contrôle tourne dans le moteur de Chrome. Le même haut de page se contrôle aussi dans **WebKit, le moteur de Safari**
 (celui des iPhone, des iPad et des Mac), avec les mêmes règles : tailles d'écran du téléphone à l'ordinateur, voiture
-visible comme dans le fichier, contraste réel des textes (le halo du titre), bouton du Copilote pendant le défilement.
+visible comme dans le fichier, contraste réel des textes (le halo du titre), bouton du Copilote pendant le défilement,
+mot rouge sans trait clair, et les écrans à forte densité de points (grande tablette tenue debout, téléphones) où le
+titre doit rester dessiné.
 Il faut d'abord installer WebKit (une fois par session) :
 
 ```bash
