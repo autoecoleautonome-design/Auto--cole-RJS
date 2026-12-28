@@ -215,16 +215,20 @@ async function ouvrirWebKit() {
   }
 
   // 3. Le bouton du Copilote pendant qu'on fait défiler : jamais sur la voiture ni sur un texte, et là ensuite
-  for (const [l, h] of process.env.FENETRES ? [] : DEFILEMENTS) {
+  for (const [l, h] of process.env.FENETRES ? (process.env.FENETRES_DEFILEMENT || "").split(",").filter(Boolean).map((t) => t.split("x").map(Number)) : DEFILEMENTS) {
     if (!(await webkit.ouvrir(l, h))) { nonEssayees.push(`${l}×${h} (défilement)`); continue; }
     const fin = await page.evaluate(() => Math.ceil(document.querySelector("section.hero").getBoundingClientRect().bottom + scrollY));
     let dernier = null;
     for (let y = 0; y <= fin + 240; y += 80) {
       await page.evaluate((y) => { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, y); }, y);
       await attendre(450);
-      const e = await etatCopilote(page);
+      let e = await etatCopilote(page);
+      // Le bouton apparaît en fondu : s'il doit être là et n'y est pas encore, on lui laisse le temps de finir
+      // (dans cet outil, l'affichage tourne parfois au ralenti). Un bouton resté caché pour de bon échoue toujours.
+      for (let k = 0; k < 5 && !e.visible && e.hautDeLaBande <= e.bouton.h - 12; k++) { await attendre(300); e = await etatCopilote(page); }
       const quoi = geneDuCopilote(e);
       if (!e.cache) verifier(!quoi, `WebKit ${l}×${h}, défilé de ${y} px : le bouton du Copilote passe sur ${quoi}`);
+      if (process.env.DETAIL) console.log(`  WebKit ${l}×${h}, défilé de ${y} px : bande à ${Math.round(e.hautDeLaBande)}, bouton de ${Math.round(e.bouton.h)} à ${Math.round(e.bouton.b)}, ${e.visible ? "affiché" : e.cache ? "caché" : "en fondu"}`);
       if (e.hautDeLaBande <= e.bouton.h - 12) verifier(e.visible, `WebKit ${l}×${h}, défilé de ${y} px : la bande est montée à la hauteur du bouton du Copilote, et il est encore caché`);
       dernier = e;
     }

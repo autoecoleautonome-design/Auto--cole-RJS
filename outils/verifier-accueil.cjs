@@ -812,7 +812,10 @@ async function principal() {
       for (let y = 0; y <= fin + 240; y += 40) {
         await page.evaluate((y) => window.scrollTo(0, y), y);
         await page.waitForTimeout(450);
-        const e = await etatCopilote(page);
+        let e = await etatCopilote(page);
+        // Le bouton apparaît en fondu : s'il doit être là et n'y est pas encore, on lui laisse le temps de finir.
+        // Un bouton resté caché pour de bon échoue toujours.
+        for (let k = 0; k < 5 && !e.visible && e.hautDeLaBande <= e.bouton.h - 12; k++) { await page.waitForTimeout(300); e = await etatCopilote(page); }
         const quoi = geneDuCopilote(e);
         if (!e.cache) verifier(!quoi, `${l}×${h}, défilé de ${y} px : le bouton du Copilote passe sur ${quoi}`);
         // il ne reste pas caché sans raison : dès que la bande est nettement montée à sa hauteur, il est là
