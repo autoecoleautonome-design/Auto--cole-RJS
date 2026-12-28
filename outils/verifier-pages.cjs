@@ -438,7 +438,7 @@ function controlerComposition(m, nom) {
   //    se met à défiler de côté à cause d'un mot trop long
   if (SERIES.includes("K")) {
     const agrandi = await chromium.launch({ args: ["--blink-settings=defaultFontSize=24"] });
-    for (const [l, h] of [[390, 700], [360, 640]]) {
+    for (const [l, h] of [[390, 700], [360, 640], [320, 568]]) {
       const contexte = await agrandi.newContext({ viewport: { width: l, height: h } });
       const page = await contexte.newPage();
       for (const nom of PAGES) {

@@ -21,6 +21,8 @@ const { VOITURE, ECART_VOITURE_MAX, mesurer, controler, couleurs, coutures, ecar
 
 const URL_SITE = process.argv[2] || "http://localhost:4173/";
 const DOSSIER = process.argv[3] || "";
+// Pour ne lancer que certaines parties : PARTIES=4 node outils/verifier-webkit.cjs … (1 tailles, 2 contraste, 3 défilement, 4 forte densité)
+const PARTIES = process.env.PARTIES || "1234";
 const PORT = 4600 + (process.pid % 300);
 
 // Téléphones, tablettes tenues debout, téléphone couché, ordinateurs
@@ -29,6 +31,9 @@ const FENETRES = process.env.FENETRES ? process.env.FENETRES.split(",").map((t) 
   [1024, 768], [1280, 720], [1366, 651], [1440, 900], [1920, 947],
 ];
 const CONTRASTES = [[390, 844], [768, 954], [1366, 651], [1920, 947]];
+// Écrans à forte densité de points : une grande tablette tenue debout (2 points d'écran par point de la page), des
+// téléphones (3). Le titre y est dessiné deux ou trois fois plus grand : son halo ne doit pas le faire disparaître.
+const DENSITES = [[2, [[1024, 1366], [834, 1194], [390, 844]]], [3, [[768, 800], [430, 932]]]];
 const DEFILEMENTS = [[390, 664], [768, 954], [844, 390]];
 
 const trouver = (...chemins) => chemins.find((c) => c && fs.existsSync(c));
@@ -43,15 +48,17 @@ if (!PILOTE || !NAVIGATEUR || !ECRAN) {
 const attendre = (ms) => new Promise((suite) => setTimeout(suite, ms));
 
 /** Le pilote de WebKit : un petit serveur auquel on envoie des ordres (protocole WebDriver). */
-async function ouvrirWebKit() {
-  const processus = spawn(ECRAN, ["-a", "-s", "-screen 0 2600x1700x24", PILOTE, `--port=${PORT}`], {
+async function ouvrirWebKit(densite = 1) {
+  const port = PORT + densite;
+  const processus = spawn(ECRAN, ["-a", "-s", `-screen 0 ${densite === 1 ? "2600x1700" : densite === 2 ? "4400x3000" : "3000x3400"}x24`, PILOTE, `--port=${port}`], {
     detached: true, stdio: "ignore",
-    // le bac à sable de WebKit ne fonctionne pas dans une machine de contrôle (compte administrateur, pas d'écran)
-    env: { ...process.env, WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: "1", WEBKIT_DISABLE_COMPOSITING_MODE: "1" },
+    // le bac à sable de WebKit ne fonctionne pas dans une machine de contrôle (compte administrateur, pas d'écran) ;
+    // GDK_SCALE : le nombre de points d'écran par point de la page
+    env: { ...process.env, WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: "1", WEBKIT_DISABLE_COMPOSITING_MODE: "1", GDK_SCALE: String(densite) },
   });
   const fermer = () => { try { process.kill(-processus.pid, "SIGTERM"); } catch (e) { /* déjà arrêté */ } };
   process.on("exit", fermer);
-  const base = `http://127.0.0.1:${PORT}`;
+  const base = `http://127.0.0.1:${port}`;
   const appel = async (methode, chemin, corps) => {
     const reponse = await fetch(base + chemin, { method: methode, headers: { "content-type": "application/json" }, body: corps === undefined ? undefined : JSON.stringify(corps) });
     const donnees = await reponse.json();
@@ -182,7 +189,7 @@ async function ouvrirWebKit() {
   const nonEssayees = [];
 
   // 1. Les tailles d'écran : les mêmes règles que dans Chromium
-  for (const [l, h] of FENETRES) {
+  for (const [l, h] of PARTIES.includes("1") ? FENETRES : []) {
     const mode = await webkit.ouvrir(l, h);
     if (!mode) { nonEssayees.push(`${l}×${h}`); continue; }
     const nom = `WebKit ${l}×${h}${mode === "cadre" ? " (dans un cadre)" : ""}`;
@@ -207,7 +214,7 @@ async function ouvrirWebKit() {
   }
 
   // 2. Le contraste réel des textes, une fois le rouge monté (le halo du titre ne se dessine pas pareil d'un moteur à l'autre)
-  for (const [l, h] of process.env.FENETRES ? [] : CONTRASTES) {
+  for (const [l, h] of process.env.FENETRES || !PARTIES.includes("2") ? [] : CONTRASTES) {
     if (!(await webkit.ouvrir(l, h))) { nonEssayees.push(`${l}×${h} (contraste)`); continue; }
     await attendre(2700);
     for (const r of await contrastes(page)) {
@@ -218,7 +225,7 @@ async function ouvrirWebKit() {
   }
 
   // 3. Le bouton du Copilote pendant qu'on fait défiler : jamais sur la voiture ni sur un texte, et là ensuite
-  for (const [l, h] of process.env.FENETRES ? (process.env.FENETRES_DEFILEMENT || "").split(",").filter(Boolean).map((t) => t.split("x").map(Number)) : DEFILEMENTS) {
+  for (const [l, h] of process.env.FENETRES ? (process.env.FENETRES_DEFILEMENT || "").split(",").filter(Boolean).map((t) => t.split("x").map(Number)) : PARTIES.includes("3") ? DEFILEMENTS : []) {
     if (!(await webkit.ouvrir(l, h))) { nonEssayees.push(`${l}×${h} (défilement)`); continue; }
     const fin = await page.evaluate(() => Math.ceil(document.querySelector("section.hero").getBoundingClientRect().bottom + scrollY));
     let dernier = null;
@@ -239,6 +246,31 @@ async function ouvrirWebKit() {
   }
 
   await webkit.quitter();
+
+  // 4. À forte densité de points : le titre est toujours là (blanc puis rouge), sans trait clair, la voiture aussi
+  for (const [densite, fenetres] of process.env.FENETRES || !PARTIES.includes("4") ? [] : DENSITES) {
+    const dense = await ouvrirWebKit(densite);
+    for (const [l, h] of fenetres) {
+      const mode = await dense.ouvrir(l, h);
+      if (!mode) { nonEssayees.push(`${l}×${h} à la densité ${densite}`); continue; }
+      const nom = `WebKit ${l}×${h}, densité ${densite}${mode === "cadre" ? " (dans un cadre)" : ""}`;
+      const reelle = await dense.page.evaluate(() => devicePixelRatio);
+      verifier(reelle === densite, `${nom} : la densité de points n'a pas pris (${reelle}) : le contrôle ne vérifie rien`);
+      const m = await dense.page.evaluate(mesurer, VOITURE);
+      if (!controler(m, nom)) continue;
+      await dense.page.evaluate(() => document.getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* animation sans fin */ } }));
+      await attendre(300);
+      if (DOSSIER) await dense.page.screenshot({ path: path.join(DOSSIER, `webkit-${l}x${h}-densite${densite}.png`) });
+      const [blanche, rouge] = [await couleurs(dense.page, m.lignes[0].zone), await couleurs(dense.page, m.lignes[1].zone)];
+      verifier(blanche.blanc > 300 && blanche.rouge === 0, `${nom} : la première ligne du titre n'est pas là (${blanche.blanc} points blancs, ${blanche.rouge} rouges) : à cette taille, le halo fait disparaître le titre`);
+      verifier(rouge.rouge > 300 && rouge.blanc < rouge.rouge / 50, `${nom} : la seconde ligne du titre n'est pas rouge (${rouge.rouge} points rouges, ${rouge.blanc} blancs)`);
+      const trait = await coutures(dense.page, m.lignes[1].zone);
+      verifier(trait.points < 4 * densite, `${nom} : un trait clair vertical traverse le mot rouge du titre (${trait.points} points)`);
+      if (process.env.DETAIL) console.log(`  ${nom} : titre ${Math.round(m.tailles.titre)} px, ${blanche.blanc} points blancs, ${rouge.rouge} rouges`);
+    }
+    await dense.quitter();
+  }
+
   const { controles, echecs } = bilan();
   if (nonEssayees.length) console.log(`Tailles que WebKit n'a pas pu prendre (non essayées) : ${nonEssayees.join(", ")}`);
   console.log(`${controles} contrôles, ${echecs.length} échec(s).`);

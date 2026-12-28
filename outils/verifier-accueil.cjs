@@ -986,6 +986,9 @@ async function principal() {
         return trouves;
       });
       verifier(colles.length === 0, `${l}×${h} : un lien touche le bord de l'écran : ${colles.slice(0, 2).join(" ; ")}`);
+      // … et aucun de ces liens courts n'est coupé en deux lignes au milieu de sa phrase
+      const coupesEnDeux = await page.evaluate(() => [...document.querySelectorAll("main a.link-arrow")].filter((a) => { const r = document.createRange(); r.selectNodeContents(a); return new Set([...r.getClientRects()].filter((b) => b.width > 0).map((b) => Math.round(b.top))).size > 1; }).map((a) => `« ${a.textContent.trim().slice(0, 30)} »`));
+      verifier(coupesEnDeux.length === 0, `${l}×${h} : un lien est coupé en deux lignes : ${coupesEnDeux.slice(0, 2).join(" ; ")}`);
       // Les deux liens de la bande, atteints au clavier
       for (const selecteur of ['.hero__fiche a[href*="formations"]', '.hero__fiche a[href^="tel:"]']) {
         const present = await page.locator(selecteur).count();
@@ -1058,6 +1061,15 @@ async function principal() {
       await page.keyboard.press("Escape");
       await page.waitForTimeout(400);
       verifier(await page.evaluate(() => document.querySelector("#copilote-panel").hidden), `${nom} : la touche Échap ne la referme pas`);
+      // Après un changement de page (ici : la page rechargée), la conversation rouverte se présente par sa fin
+      await page.reload({ waitUntil: "load" });
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, document.querySelector("section.hero").getBoundingClientRect().bottom + scrollY + 200); });
+      await page.waitForTimeout(700);
+      if (tactile) await page.tap(".copilote__fab"); else await page.click(".copilote__fab");
+      await page.waitForTimeout(600);
+      const suite = await page.evaluate(() => { const zone = document.querySelector("[data-copilote-log]"); const dernier = [...zone.querySelectorAll(".msg")].pop(); return { messages: zone.querySelectorAll(".msg").length, reste: Math.round(zone.scrollHeight - zone.clientHeight - zone.scrollTop), basVisible: dernier ? dernier.getBoundingClientRect().bottom <= zone.getBoundingClientRect().bottom + 2 : false }; });
+      verifier(suite.messages >= 4, `${nom} : la conversation n'a pas été gardée d'une page à l'autre (${suite.messages} messages)`);
+      verifier(suite.basVisible, `${nom} : rouverte après un changement de page, la conversation repart de son début (il reste ${suite.reste} px à faire défiler pour voir la dernière réponse)`);
       await contexte.close();
     }
   }
