@@ -7,7 +7,7 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node outils/verifier-pages.cjs [adresse] [séries]
 //
-// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJ)
+// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJK)
 // Pour n'essayer que certaines pages : PAGES="code,avis" node outils/verifier-pages.cjs
 // Pour vérifier qu'un contrôle sait échouer, on peut abîmer exprès le style servi (expression régulière) :
 //   CSS_RETIRER="font-size:13vw;" node outils/verifier-pages.cjs … C
@@ -17,7 +17,7 @@
 const { chromium } = require("playwright");
 
 const URL_SITE = (process.argv[2] || "http://localhost:4173/").replace(/\/?$/, "/");
-const SERIES = (process.argv[3] || "ABCDEFGHIJ").toUpperCase();
+const SERIES = (process.argv[3] || "ABCDEFGHIJK").toUpperCase();
 const RETIRER = process.env.CSS_RETIRER ? new RegExp(process.env.CSS_RETIRER, "g") : null;
 const muter = (css) => (RETIRER ? css.replace(RETIRER, process.env.CSS_REMPLACER || "") : css);
 const PAGES = (process.env.PAGES || "formations,code,financement,inscription,planning,qualite,avis,contact,mentions-legales,404").split(",");
@@ -432,6 +432,32 @@ function controlerComposition(m, nom) {
     verifier(descentes[0] > 3, `cédille : la ligne blanche de référence n'en montre pas (${descentes[0].toFixed(1)} px sous la ligne)`);
     verifier(Math.abs(descentes[0] - descentes[1]) <= 1.2, `cédille dans la ligne rouge : coupée (elle descend de ${descentes[1].toFixed(1)} px sous la ligne, contre ${descentes[0].toFixed(1)} px dans une ligne blanche)`);
     await contexte.close();
+  }
+
+  // K. Sur téléphone, texte agrandi à 150 % par le visiteur (le réglage de son navigateur) : aucune page ne
+  //    se met à défiler de côté à cause d'un mot trop long
+  if (SERIES.includes("K")) {
+    const agrandi = await chromium.launch({ args: ["--blink-settings=defaultFontSize=24"] });
+    for (const [l, h] of [[390, 700], [360, 640]]) {
+      const contexte = await agrandi.newContext({ viewport: { width: l, height: h } });
+      const page = await contexte.newPage();
+      for (const nom of PAGES) {
+        await page.goto(adresse(nom), { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        const m = await page.evaluate(() => {
+          const L = document.documentElement.clientWidth;
+          const rogne = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (/(hidden|clip|auto|scroll)/.test(getComputedStyle(p).overflowX)) return true; return false; };
+          // l'étendue réelle du texte (un mot trop long dépasse de la boîte de son titre sans l'élargir)
+          const droite = (el) => { const r = document.createRange(); r.selectNodeContents(el); return Math.max(0, ...[...r.getClientRects()].filter((x) => x.width > 0).map((x) => x.right)); };
+          const coupables = [...document.querySelectorAll("main h1, main h2, main h3, main h4, main p, main li, main a, main label, main dt, main dd")].filter((el) => droite(el) > L + 1 && !rogne(el)).map((el) => `<${el.tagName.toLowerCase()}> « ${el.textContent.trim().replace(/\s+/g, " ").slice(0, 34)} » (jusqu'à ${Math.round(droite(el))} px sur ${L})`);
+          return { racine: parseFloat(getComputedStyle(document.documentElement).fontSize), depasse: document.documentElement.scrollWidth - L, coupables };
+        });
+        verifier(Math.abs(m.racine - 24) < 0.5, `${nom} ${l}×${h} texte agrandi : le réglage n'a pas pris (le contrôle ne vérifie rien)`);
+        verifier(m.coupables.length === 0, `${nom} ${l}×${h} texte agrandi à 150 % : un texte sort de l'écran et fait défiler la page de côté : ${m.coupables.slice(0, 2).join(" ; ")}`);
+      }
+      await contexte.close();
+    }
+    await agrandi.close();
   }
 
   await navigateur.close();

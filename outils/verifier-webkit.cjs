@@ -17,7 +17,7 @@
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { VOITURE, ECART_VOITURE_MAX, mesurer, controler, couleurs, ecartVoiture, contrastes, etatCopilote, geneDuCopilote, verifier, bilan } = require("./verifier-accueil.cjs");
+const { VOITURE, ECART_VOITURE_MAX, mesurer, controler, couleurs, coutures, ecartVoiture, contrastes, etatCopilote, geneDuCopilote, verifier, bilan } = require("./verifier-accueil.cjs");
 
 const URL_SITE = process.argv[2] || "http://localhost:4173/";
 const DOSSIER = process.argv[3] || "";
@@ -196,6 +196,9 @@ async function ouvrirWebKit() {
     const [blanche, rouge] = [await couleurs(page, m.lignes[0].zone), await couleurs(page, m.lignes[1].zone)];
     verifier(blanche.blanc > 300 && blanche.rouge === 0, `${nom} : la première ligne du titre n'est pas blanche (${blanche.blanc} points blancs, ${blanche.rouge} rouges)`);
     verifier(rouge.rouge > 300 && rouge.blanc < rouge.rouge / 50, `${nom} : la seconde ligne du titre n'est pas rouge (${rouge.rouge} points rouges, ${rouge.blanc} blancs)`);
+    // Pas de trait clair vertical dans le mot rouge (défaut propre à ce moteur quand le rouge est un dessin répété)
+    const trait = await coutures(page, m.lignes[1].zone);
+    verifier(trait.points < 4, `${nom} : un trait clair vertical traverse le mot rouge du titre (${trait.points} points à ${trait.colonne} px du bord gauche du mot)`);
     // La voiture se voit réellement, telle qu'elle est dans le fichier de la photo
     const v = await ecartVoiture(page);
     verifier(v.ecart <= ECART_VOITURE_MAX, `${nom} : la voiture ne se voit pas comme sur la photo (${v.raison || `écart de ${v.ecart.toFixed(1)} avec le fichier après ${v.essais} essais, ${ECART_VOITURE_MAX} au plus`})`);

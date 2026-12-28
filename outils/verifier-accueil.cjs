@@ -8,7 +8,7 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node outils/verifier-accueil.cjs [adresse] [séries]
 //
-// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJKLMNOP)
+// adresse : par défaut http://localhost:4173/ — séries : lettres à lancer, par défaut toutes (ABCDEFGHIJKLMNOPQ)
 // Pour n'essayer que certaines tailles : FENETRES="800x500,500x500" node outils/verifier-accueil.cjs … A
 // Pour vérifier qu'il sait échouer, on peut lui faire abîmer le style : CSS_AJOUTER='.hero__fiche{margin-top:-60px}' node …
 // Pour voir les mesures de contraste une par une : DETAIL=1 node outils/verifier-accueil.cjs … M
@@ -17,7 +17,7 @@
 // Les mêmes mesures et les mêmes règles servent au contrôle dans le moteur de Safari : outils/verifier-webkit.cjs.
 
 const URL_SITE = process.argv[2] || "http://localhost:4173/";
-const SERIES = (process.argv[3] || "ABCDEFGHIJKLMNOP").toUpperCase();
+const SERIES = (process.argv[3] || "ABCDEFGHIJKLMNOPQ").toUpperCase();
 
 // Tailles de fenêtre réelles : écrans d'ordinateur courants (navigateur ouvert), tablettes, téléphones,
 // puis quelques formats inhabituels (fenêtre très basse, carrée, écran ultra-large).
@@ -186,6 +186,39 @@ async function couleurs(page, zone) {
 }
 
 /**
+ * Cherche, dans le mot rouge du titre, des traits clairs verticaux : le rouge y est peint par un dessin répété
+ * côte à côte, et certains navigateurs (le moteur de Safari) laissent voir ce qu'il y a dessous à la jonction de
+ * deux répétitions. Un point de couture est un point nettement plus clair que le rouge, entre deux points rouges.
+ * Rend le nombre de points de la pire colonne (0 : aucun trait).
+ */
+async function coutures(page, zone) {
+  const image = await page.screenshot({ clip: { x: Math.max(0, zone.g), y: Math.max(0, zone.h), width: Math.max(2, zone.l), height: Math.max(2, zone.ht) } });
+  return page.evaluate(async (donnees) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + donnees;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, c.width, c.height).data;
+    const rouge = (k) => px[k] > 200 && px[k + 1] < 45 && px[k + 2] < 60;
+    const clair = (k) => px[k] > 200 && px[k + 1] > 70 && px[k + 2] > 70;
+    let pire = 0, colonne = -1;
+    for (let x = 2; x < c.width - 2; x++) {
+      let n = 0;
+      for (let y = 0; y < c.height; y++) {
+        const k = 4 * (y * c.width + x);
+        // clair, avec du rouge franc à gauche et à droite (à un ou deux points) : pas un bord de lettre
+        if (clair(k) && (rouge(k - 4) || rouge(k - 8)) && (rouge(k + 4) || rouge(k + 8))) n++;
+      }
+      if (n > pire) { pire = n; colonne = x; }
+    }
+    return { points: pire, colonne };
+  }, image.toString("base64"));
+}
+
+/**
  * La voiture se voit-elle vraiment, telle qu'elle est sur la photo ? On photographie l'endroit de la page
  * où elle doit être et on le compare, sur une grille de points, à la même zone du fichier de la photo.
  * Rend l'écart moyen par couleur (0 : identique ; une voiture masquée, effacée ou assombrie dépasse 20).
@@ -258,7 +291,7 @@ const TEXTES_A_CONTRASTER = [
 const STYLE_SANS_LETTRES = `
   .hero .titre-geant__ligne, .hero__repere, .hero__repere b, .hero__accroche, .hero__actions .btn, .hero__fiche dt, .hero__fiche dd, .hero__fiche a {
     color: transparent !important; -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; text-shadow: none !important; }
-  .hero .titre-geant__ligne--rouge { background-image: none !important; }`;
+  .hero .titre-geant__ligne--rouge { background: none !important; animation: none !important; }`;
 
 /**
  * Contraste réel de chaque texte du haut de page avec ce qui est peint autour de ses lettres (la photo, un
@@ -450,6 +483,10 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
       if (!policeAbsente && !texteAgrandi) verifier(lignes(v.texte) === 1, `${nom} : une information de la bande passe sur ${lignes(v.texte)} lignes`);
     }
     for (const v of m.libelles) for (const b of v.texte) verifier(b.g >= v.case.g - 0.6 && b.d <= v.case.d + 0.6, `${nom} : un libellé de la bande dépasse de sa case (${Math.round(b.d - v.case.d)} px)`);
+    // Dans une même rangée, les valeurs sont à la même hauteur (même si un libellé voisin passe sur deux lignes)
+    const rangees = new Map();
+    for (const v of m.valeurs) if (v.texte.length) { const cle = Math.round(v.case.h); rangees.set(cle, [...(rangees.get(cle) || []), Math.max(...v.texte.map((b) => b.b))]); }
+    for (const bas of rangees.values()) verifier(Math.max(...bas) - Math.min(...bas) <= 1.5, `${nom} : dans la bande, deux valeurs d'une même rangée ne sont pas à la même hauteur (${Math.round(Math.max(...bas) - Math.min(...bas))} px d'écart)`);
     // Dans chaque case, le libellé est au-dessus de sa valeur, sans la toucher
     m.valeurs.forEach((v, i) => {
       const lib = m.libelles[i];
@@ -516,6 +553,8 @@ const etatCopilote = (page) => page.evaluate((VOITURE) => {
     cache: style.visibility === "hidden" || parseFloat(style.opacity) < 0.1,
     aLeFocus: document.activeElement === bouton,
     hautDeLaBande: hero.querySelector(".hero__fiche").getBoundingClientRect().top,
+    // ce qui reçoit un clic au milieu de la place du bouton : rien du Copilote tant que le bouton est caché
+    arreteLesClics: (() => { const b = bouton.getBoundingClientRect(); const x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2; const el = x >= 0 && y >= 0 && y < innerHeight ? document.elementFromPoint(x, y) : null; return Boolean(el && el.closest(".copilote")); })(),
     // sa place à l'écran quand il est montré (sans le petit décalage qu'il a quand il est en retrait)
     bouton: (() => { const c = rect(bouton.parentElement), b = rect(bouton); return { g: b.g, d: b.d, h: c.b - (b.b - b.h), b: c.b }; })(),
     voiture: { g: p.left + VOITURE.g * p.width, d: p.left + VOITURE.d * p.width, h: p.top + VOITURE.h * p.height, b: p.top + VOITURE.b * p.height },
@@ -573,6 +612,8 @@ async function principal() {
         const [blanche, rouge] = [await couleurs(page, m.lignes[0].zone), await couleurs(page, m.lignes[1].zone)];
         verifier(blanche.blanc > 300 && blanche.rouge === 0, `${nom} : la première ligne du titre n'est pas blanche (${blanche.blanc} points blancs, ${blanche.rouge} rouges)`);
         verifier(rouge.rouge > 300 && rouge.blanc < rouge.rouge / 50, `${nom} : la seconde ligne du titre n'est pas rouge (${rouge.rouge} points rouges, ${rouge.blanc} blancs)`);
+        const trait = await coutures(page, m.lignes[1].zone);
+        verifier(trait.points < 4, `${nom} : un trait clair vertical traverse le mot rouge du titre (${trait.points} points à ${trait.colonne} px du bord gauche du mot)`);
       }
       // La voiture se voit réellement, telle qu'elle est dans le fichier de la photo
       if (ok) {
@@ -822,6 +863,7 @@ async function principal() {
         for (let k = 0; k < 5 && !e.visible && e.hautDeLaBande <= e.bouton.h - 12; k++) { await page.waitForTimeout(300); e = await etatCopilote(page); }
         const quoi = geneDuCopilote(e);
         if (!e.cache) verifier(!quoi, `${l}×${h}, défilé de ${y} px : le bouton du Copilote passe sur ${quoi}`);
+        else verifier(!e.arreteLesClics, `${l}×${h}, défilé de ${y} px : caché, le bouton du Copilote arrête encore les clics à sa place (ce qui est dessous ne répond plus)`);
         // il ne reste pas caché sans raison : dès que la bande est nettement montée à sa hauteur, il est là
         if (e.hautDeLaBande <= e.bouton.h - 12) verifier(e.visible, `${l}×${h}, défilé de ${y} px : la bande est montée à la hauteur du bouton du Copilote, et il est encore caché`);
         dernier = e;
@@ -853,8 +895,8 @@ async function principal() {
 
     // 3. Clavier : on ouvre le Copilote plus bas, on remonte tout en haut, on le ferme avec Échap : le repère de
     //    saisie revient sur son bouton, qui reste alors visible (un bouton caché ne peut pas garder le repère)
-    for (const [l, h] of [[390, 664], [320, 256]]) {
-      const { contexte, page } = await ouvrir(l, h);
+    for (const [l, h, options] of [[390, 664, {}], [320, 256, {}], [390, 664, { reducedMotion: "reduce" }]]) {
+      const { contexte, page } = await ouvrir(l, h, options);
       await charger(page);
       await page.evaluate(() => window.scrollTo(0, document.querySelector("section.hero").getBoundingClientRect().bottom + scrollY + 300));
       await page.waitForTimeout(600);
@@ -866,7 +908,7 @@ async function principal() {
       await page.keyboard.press("Escape");
       await page.waitForTimeout(600);
       const e = await etatCopilote(page);
-      verifier(e.aLeFocus && !e.cache, `${l}×${h}, clavier : après avoir fermé le Copilote en haut de page, le repère de saisie est perdu (bouton ${e.cache ? "caché" : "visible"}, ${e.aLeFocus ? "avec" : "sans"} le repère)`);
+      verifier(e.aLeFocus && !e.cache, `${l}×${h}, clavier${options.reducedMotion ? ", animations réduites" : ""} : après avoir fermé le Copilote en haut de page, le repère de saisie est perdu (bouton ${e.cache ? "caché" : "visible"}, ${e.aLeFocus ? "avec" : "sans"} le repère)`);
       await contexte.close();
     }
 
@@ -934,6 +976,16 @@ async function principal() {
         return trouves;
       });
       verifier(coupes.length === 0, `${l}×${h} : mot coupé en deux dans un titre de la page : ${coupes.slice(0, 3).join(" ; ")}`);
+      // Aucun lien de la page ne touche un bord de l'écran (il lui faut la marge du reste de la page)
+      const colles = await page.evaluate(() => {
+        const L = document.documentElement.clientWidth, trouves = [];
+        for (const a of document.querySelectorAll("main a.link-arrow")) {
+          const r = document.createRange(); r.selectNodeContents(a);
+          for (const b of r.getClientRects()) if (b.width > 0 && (b.left < 12 || b.right > L - 12)) { trouves.push(`« ${a.textContent.trim().slice(0, 30)} » (de ${Math.round(b.left)} à ${Math.round(b.right)} px sur ${L})`); break; }
+        }
+        return trouves;
+      });
+      verifier(colles.length === 0, `${l}×${h} : un lien touche le bord de l'écran : ${colles.slice(0, 2).join(" ; ")}`);
       // Les deux liens de la bande, atteints au clavier
       for (const selecteur of ['.hero__fiche a[href*="formations"]', '.hero__fiche a[href^="tel:"]']) {
         const present = await page.locator(selecteur).count();
@@ -963,6 +1015,53 @@ async function principal() {
     }
   }
 
+  // Q. La fenêtre du Copilote (les réponses viennent ici de la base de connaissances, comme sur le site hébergé
+  //    sans serveur) : elle tient dans l'écran, son champ ne fait pas zoomer la page sur iPhone (16 px au moins),
+  //    le clavier du téléphone ne sort pas d'office à l'ouverture, et une réponse longue se lit depuis son début
+  if (SERIES.includes("Q")) {
+    for (const [l, h, tactile] of [[390, 664, true], [390, 844, true], [1366, 651, false]]) {
+      const nom = `${l}×${h} ${tactile ? "tactile" : "souris"}, fenêtre du Copilote`;
+      const { contexte, page } = await ouvrir(l, h, tactile ? { hasTouch: true, isMobile: true } : {});
+      await charger(page);
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, document.querySelector("section.hero").getBoundingClientRect().bottom + scrollY + 200); });
+      await page.waitForTimeout(700);
+      if (tactile) await page.tap(".copilote__fab"); else await page.click(".copilote__fab");
+      await page.waitForTimeout(600);
+      const o = await page.evaluate(() => {
+        const p = document.querySelector("#copilote-panel"), champ = p.querySelector("input"), b = p.getBoundingClientRect();
+        return { ouvert: !p.hidden, haut: b.top, bas: b.bottom, gauche: b.left, droite: b.right, L: document.documentElement.clientWidth, H: innerHeight, corps: parseFloat(getComputedStyle(champ).fontSize),
+          champActif: document.activeElement === champ, dansLaFenetre: p.contains(document.activeElement), survol: matchMedia("(hover: hover)").matches };
+      });
+      verifier(o.ouvert, `${nom} : elle ne s'ouvre pas`);
+      verifier(o.haut >= 0 && o.gauche >= 0 && o.droite <= o.L && o.bas <= o.H, `${nom} : elle dépasse de l'écran (de ${Math.round(o.haut)} à ${Math.round(o.bas)} px de haut sur ${o.H})`);
+      verifier(o.corps >= 16, `${nom} : son champ de saisie fait ${o.corps} px (sous 16 px, l'iPhone agrandit toute la page quand on y entre)`);
+      if (tactile) {
+        verifier(!o.survol, `${nom} : l'écran tactile n'est pas reconnu (le contrôle ne vérifie rien)`);
+        verifier(!o.champActif, `${nom} : le champ de saisie est activé d'office à l'ouverture (le clavier du téléphone sortirait tout de suite)`);
+        verifier(o.dansLaFenetre, `${nom} : à l'ouverture, le repère de lecture n'est pas placé dans la fenêtre`);
+      } else verifier(o.champActif, `${nom} : à l'ouverture, le champ de saisie n'est pas prêt à recevoir la question`);
+      // Deux questions : après la seconde (réponse longue), on voit la question et le début de sa réponse
+      for (const question of ["Quels sont vos horaires ?", "Puis-je payer avec mon CPF ?"]) {
+        await page.fill("#copilote-input", question);
+        await page.press("#copilote-input", "Enter");
+        await page.waitForFunction(() => { const m = [...document.querySelectorAll("[data-copilote-log] .msg--bot")].pop(); return m && !m.classList.contains("msg--typing") && m.textContent.length > 20; }, null, { timeout: 15000 }).catch(() => {});
+        await page.waitForTimeout(300);
+      }
+      const r = await page.evaluate(() => {
+        const zone = document.querySelector("[data-copilote-log]").getBoundingClientRect();
+        const demandes = [...document.querySelectorAll("[data-copilote-log] .msg--user")], reponses = [...document.querySelectorAll("[data-copilote-log] .msg--bot")];
+        const d = demandes.pop().getBoundingClientRect(), rep = reponses.pop();
+        return { zoneHaut: zone.top, zoneBas: zone.bottom, demandeHaut: d.top, reponseHaut: rep.getBoundingClientRect().top, longueur: rep.textContent.length };
+      });
+      verifier(r.longueur > 600, `${nom} : la réponse d'essai est trop courte pour vérifier quoi que ce soit (${r.longueur} caractères)`);
+      verifier(r.demandeHaut >= r.zoneHaut - 2 && r.reponseHaut <= r.zoneBas - 60, `${nom} : après une réponse longue, on ne voit pas la question et le début de la réponse (question à ${Math.round(r.demandeHaut - r.zoneHaut)} px du haut de la zone, réponse à ${Math.round(r.zoneBas - r.reponseHaut)} px de son bas)`);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+      verifier(await page.evaluate(() => document.querySelector("#copilote-panel").hidden), `${nom} : la touche Échap ne la referme pas`);
+      await contexte.close();
+    }
+  }
+
   await navigateur.close();
   console.log(`${controles} contrôles, ${echecs.length} échec(s).`);
   for (const e of [...new Set(echecs)]) console.log("  ✗ " + e);
@@ -970,4 +1069,4 @@ async function principal() {
 }
 
 if (require.main === module) principal().catch((e) => { console.error("ERREUR", e.message); process.exit(2); });
-else module.exports = { VOITURE, ECART_VOITURE_MAX, mesurer, controler, couleurs, ecartVoiture, contrastes, etatCopilote, geneDuCopilote, verifier, bilan: () => ({ controles, echecs }) };
+else module.exports = { VOITURE, ECART_VOITURE_MAX, mesurer, controler, couleurs, coutures, ecartVoiture, contrastes, etatCopilote, geneDuCopilote, verifier, bilan: () => ({ controles, echecs }) };

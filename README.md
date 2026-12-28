@@ -191,8 +191,10 @@ ordinateur, le titre est géant, les textes ont une taille lisible, la bande et 
 marque), puis les cas difficiles :
 police ou photo absente, zoom à 400 %, animations réduites, impression, sans JavaScript, barre de défilement classique,
 texte agrandi à 150 % et 200 % (le vrai réglage du navigateur), contraste réel des textes sur la photo, bouton du
-Copilote pendant le défilement (téléphone, tablette, saut direct dans la page, clavier), poids de la page, et sur
-toute la page d'accueil : aucun titre coupé au milieu d'un mot.
+Copilote pendant le défilement (téléphone, tablette, saut direct dans la page, clavier), poids de la page, la fenêtre
+du Copilote (elle tient dans l'écran, son champ ne fait pas zoomer l'iPhone, le clavier du téléphone ne sort pas
+d'office, une réponse longue se lit depuis son début), le verre dépoli du menu, et sur toute la page d'accueil :
+aucun titre coupé au milieu d'un mot, aucun lien collé au bord de l'écran, aucun trait clair dans le mot rouge.
 À relancer après toute retouche du haut de page ; il faut Playwright, présent dans les sessions Claude :
 
 ```bash
@@ -220,7 +222,8 @@ C'est le WebKit de Linux, très proche de celui d'Apple sans être Safari lui-m�
 d'œil sur un vrai iPhone reste utile.
 
 Même principe pour le titre géant des dix pages intérieures (15 tailles d'écran par page, les mêmes cas difficiles, les
-lignes qui ne doivent pas se toucher, l'impression) :
+lignes qui ne doivent pas se toucher, l'impression, et sur téléphone avec un texte agrandi à 150 % : aucune page ne
+défile de côté) :
 
 ```bash
 node outils/verifier-pages.cjs
