@@ -75,7 +75,10 @@ a:hover { text-decoration: underline; }
 
 h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; margin: 0 0 0.45em; }
 h1 { font-size: clamp(2.8rem, 7vw, 5.6rem); }
-h2 { font-size: clamp(2.2rem, 5vw, 3.8rem); }
+/* overflow-wrap : sur un petit téléphone dont le visiteur a agrandi le texte, un mot plus large que l'écran
+   se coupe au lieu de faire défiler toute la page de côté. (Sur les h2 seulement, qui prennent toute la largeur :
+   dans les cartes étroites, la même règle couperait « accompagnée » en deux.) */
+h2 { font-size: clamp(2.2rem, 5vw, 3.8rem); overflow-wrap: break-word; }
 h3 { font-size: clamp(1.3rem, 2vw, 1.7rem); letter-spacing: -0.025em; }
 h4 { font-size: 1.15rem; letter-spacing: -0.015em; }
 p { margin: 0 0 1em; max-width: 68ch; }
@@ -205,6 +208,14 @@ li { margin-bottom: 0.35em; }
    4 et 6 px, même quand le titre est petit) font le fond sombre au contact des lettres, les deux suivantes
    le fondu vers le ciel. Mesuré par le contrôle (série M) : 3,2 pour 1 au moins sur tous les écrans. */
 .hero .titre-geant { filter: drop-shadow(0 0 max(0.05em, 4px) rgb(2, 21, 58)) drop-shadow(0 0 max(0.08em, 6px) rgb(2, 21, 58)) drop-shadow(0 0 0.14em rgba(2, 21, 58, 0.9)) drop-shadow(0 0 0.34em rgba(2, 21, 58, 0.55)); }
+/* Grands écrans tenus debout (grandes tablettes) : le titre y dépasse 140 px. Sur un écran à forte densité de
+   points, la grande ombre douce du halo, à cette taille, fait dépasser une limite du moteur de Safari et le
+   titre entier n'est plus dessiné (constaté dans WebKit : outils/verifier-webkit.cjs, partie « forte densité »).
+   Ici, seulement les trois ombres serrées, plafonnées en pixels : le titre repose sur le bleu nuit uni du haut
+   de la photo, et le contraste mesuré du mot rouge reste au-dessus de 3,5 pour 1. */
+@media (min-width: 600px) and (max-aspect-ratio: 1/1) {
+  .hero .titre-geant { filter: drop-shadow(0 0 min(0.05em, 8px) rgb(2, 21, 58)) drop-shadow(0 0 min(0.08em, 12px) rgb(2, 21, 58)) drop-shadow(0 0 min(0.14em, 20px) rgba(2, 21, 58, 0.9)); }
+}
 /* Couleurs imposées par le visiteur (contraste élevé de Windows) : le texte prend ses couleurs à lui, sans halo. */
 @media (forced-colors: active) { .hero .titre-geant { filter: none; } }
 /* Le halo déborde du titre : le repère au-dessus, la phrase et les boutons en dessous passent devant lui
@@ -858,8 +869,10 @@ html.js .reveal.is-visible { opacity: 1; transform: none; }
 .section--dark .aides .non { color: var(--gris-clair); }
 
 /* --- Garantie financière et 7 lignes ------------------------------------ */
-.lignes { list-style: none; counter-reset: l; margin: 0; padding: 0; display: grid; gap: 0; }
-.lignes li { counter-increment: l; display: grid; grid-template-columns: 3rem 1fr; gap: 0.8rem; align-items: baseline; margin: 0; padding: 0.95rem 0; border-top: 1px solid rgba(127, 127, 127, 0.28); font-weight: 500; }
+/* minmax(0, 1fr) et overflow-wrap : un mot très long (une adresse de site) se coupe au lieu d'élargir la page
+   (petit téléphone, texte agrandi par le visiteur). */
+.lignes { list-style: none; counter-reset: l; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.lignes li { counter-increment: l; display: grid; grid-template-columns: 3rem minmax(0, 1fr); overflow-wrap: break-word; gap: 0.8rem; align-items: baseline; margin: 0; padding: 0.95rem 0; border-top: 1px solid rgba(127, 127, 127, 0.28); font-weight: 500; }
 .lignes li::before { content: counter(l, decimal-leading-zero); font: 700 1.1rem var(--font-display); color: var(--rouge-vif); }
 .section:not(.section--dark) .lignes li::before { color: var(--rouge); }
 .garant { display: inline-flex; flex-direction: column; gap: 0.2rem; margin-top: 1.2rem; padding: 1rem 1.3rem; border-radius: var(--r-md); background: var(--carbone); }

@@ -33,22 +33,43 @@ export function sections(md) {
 
 // Une ligne « - **Question ?** réponse » : une question fréquente et sa réponse courte.
 const QUESTION_REPONSE = /^-\s+\*\*(.+?\?)\*\*\s*(.+)$/;
-const SUITE = "\n\nPour toute précision : 04 74 62 38 62.";
+const TELEPHONE = "04 74 62 38 62";
+// Le rappel du téléphone en fin de réponse, sauf si la réponse le donne déjà.
+const avecRappel = (texte) => (texte.includes(TELEPHONE) ? texte : `${texte}\n\nPour toute précision : ${TELEPHONE}.`);
+
+// Le mot interrogatif d'une question (où, quand, combien…) : « Où est l'agence de Belleville ? » n'est pas
+// « Y a-t-il une agence à Belleville ? », bien que leurs autres mots soient les mêmes.
+const INTERROGATIFS = { "où": "où", quand: "quand", combien: "combien", comment: "comment", pourquoi: "pourquoi", qui: "qui", quel: "quel", quelle: "quel", quels: "quel", quelles: "quel" };
+const interrogatifs = (s) => {
+  const mots = s.toLowerCase().split(/[^a-zàâçéèêëîïôöûùüÿœ]+/).filter(Boolean);
+  if (mots[0] === "ou") mots[0] = "où"; // « ou commence la lecon » : écrit sans accent, en début de question
+  return [...new Set(mots.map((w) => INTERROGATIFS[w]).filter(Boolean))].sort().join(" ");
+};
+const memesMots = (a, b) => { const x = [...new Set(a)], y = [...new Set(b)]; return x.length === y.length && x.every((w) => y.includes(w)); };
+const questionsReponses = (lignes) => lignes.map((l) => QUESTION_REPONSE.exec(l)).filter(Boolean).map(([, demande, reponse]) => ({ demande, reponse }));
+// Une rubrique faite d'une liste de questions-réponses (les « questions fréquentes »)
+const estUneListe = (s) => { const n = questionsReponses(s.lignes).length; return n >= 3 && n === s.lignes.length; };
 
 /** Réponse de secours : la section la plus pertinente, sans IA. */
 export function fallbackAnswer(question, md) {
   const q = tokens(question);
-  // La question posée est (presque mot pour mot) l'une des questions fréquentes de la base : sa réponse courte suffit
+  const toutes = sections(md);
+  // 1. La question posée EST l'une des questions fréquentes de la base (mêmes mots utiles, même mot interrogatif) :
+  //    sa réponse courte suffit, sans recopier la question. Une question seulement ressemblante passe son chemin.
   if (q.length) {
-    const proches = sections(md).flatMap((s) => s.lignes.map((l) => QUESTION_REPONSE.exec(l)).filter(Boolean)).map(([, demande, reponse]) => {
-      const mots = tokens(demande);
-      return { demande, reponse, part: q.filter((w) => mots.includes(w)).length / Math.max(q.length, mots.length) };
-    }).sort((a, b) => b.part - a.part);
-    if (proches.length && proches[0].part >= 0.6) return `${proches[0].demande}\n${proches[0].reponse}${SUITE}`;
+    const sosie = toutes.flatMap((s) => questionsReponses(s.lignes)).find((x) => memesMots(q, tokens(x.demande)) && interrogatifs(question) === interrogatifs(x.demande));
+    if (sosie) return avecRappel(sosie.reponse);
   }
+  // 2. Sinon, la rubrique la plus proche. Une liste de questions fréquentes ne concourt que si l'une de ses
+  //    QUESTIONS partage un mot avec celle du visiteur : un mot croisé au hasard dans ses réponses ne suffit pas.
+  const noteDesLignes = (s) => questionsReponses(s.lignes).map((x) => {
+    const mots = tokens(x.demande), suite = tokens(x.reponse);
+    return { ...x, dansLaQuestion: q.filter((w) => mots.includes(w)).length, note: q.reduce((n, w) => n + (mots.includes(w) ? 3 : 0) + (suite.includes(w) ? 1 : 0), 0) };
+  }).sort((a, b) => b.note - a.note);
   let best = null, bestScore = 0;
-  for (const s of sections(md)) {
+  for (const s of toutes) {
     if (!s.lignes.length) continue; // un titre seul n'est pas une réponse
+    if (estUneListe(s) && !noteDesLignes(s).some((x) => x.dansLaQuestion > 0)) continue;
     const titre = tokens(`${s.parent} ${s.titre}`);
     const corps = tokens(s.lignes.join(" "));
     let score = 0;
@@ -59,20 +80,17 @@ export function fallbackAnswer(question, md) {
     if (score > bestScore) { bestScore = score; best = s; }
   }
   if (!best || bestScore < 2) {
+    // Avant de renoncer : une question fréquente dont l'intitulé partage un mot avec la question posée
+    const voisines = toutes.filter(estUneListe).flatMap(noteDesLignes).filter((x) => x.dansLaQuestion > 0).sort((x, y) => y.note - x.note);
+    if (voisines.length) return avecRappel(`${voisines[0].demande}\n${voisines[0].reponse}`);
     return "Je n'ai pas trouvé la réponse dans nos informations. Le plus simple est d'appeler l'agence au 04 74 62 38 62 (mardi à samedi) ou d'écrire à autoecole.autonome@gmail.com.";
   }
-  // La rubrique gagnante est une liste de questions-réponses (« - **Question ?** réponse ») : on ne récite
-  // pas toute la liste, on rend la question la plus proche de celle posée (deux en cas d'égalité).
-  const paires = best.lignes.map((l) => QUESTION_REPONSE.exec(l)).filter(Boolean);
-  if (paires.length >= 3 && paires.length === best.lignes.length) {
-    const notees = paires.map(([, demande, reponse]) => {
-      const mots = tokens(demande), suite = tokens(reponse);
-      return { demande, reponse, note: q.reduce((n, w) => n + (mots.includes(w) ? 3 : 0) + (suite.includes(w) ? 1 : 0), 0) };
-    }).sort((a, b) => b.note - a.note);
-    if (notees[0].note > 0) {
-      const gardees = notees.filter((x, i) => i === 0 || (i === 1 && x.note === notees[0].note));
-      return `${gardees.map((x) => `${x.demande}\n${x.reponse}`).join("\n\n")}${SUITE}`;
-    }
+  // La rubrique gagnante est une liste de questions-réponses : on ne récite pas toute la liste, on rend la
+  // question la plus proche de celle posée (deux en cas d'égalité), avec son intitulé puisqu'il diffère.
+  if (estUneListe(best)) {
+    const notees = noteDesLignes(best).filter((x) => x.dansLaQuestion > 0);
+    const gardees = notees.filter((x, i) => i === 0 || (i === 1 && x.note === notees[0].note));
+    return avecRappel(gardees.map((x) => `${x.demande}\n${x.reponse}`).join("\n\n"));
   }
   const sep = (l) => /^\|[-\s|:]+\|$/.test(l);
   const body = best.lignes
@@ -80,5 +98,5 @@ export function fallbackAnswer(question, md) {
     .map((l) => l.replace(/\*\*/g, "").replace(/^\|\s*|\s*\|$/g, "").replace(/\s*\|\s*/g, " : "))
     .slice(0, 14)
     .join("\n");
-  return `${best.titre}\n${body}${SUITE}`;
+  return avecRappel(`${best.titre}\n${body}`);
 }

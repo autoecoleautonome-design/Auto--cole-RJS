@@ -29,8 +29,7 @@ test("réponses de secours sur les questions fréquentes (jamais une rubrique vi
   for (const [question, attendu] of cas) {
     const r = fallbackAnswer(question);
     assert.match(r, attendu, question);
-    const [titre, ...corps] = r.split("\n");
-    assert.ok(corps.join("").replace("Pour toute précision : 04 74 62 38 62.", "").trim().length > 20, `rubrique vide pour « ${question} » (${titre})`);
+    assert.ok(r.replace("Pour toute précision : 04 74 62 38 62.", "").trim().length > 40, `réponse vide pour « ${question} » (${r.split("\n")[0]})`);
   }
 });
 
@@ -62,6 +61,40 @@ test("une question fréquente posée telle quelle reçoit sa réponse courte", (
     assert.match(r, attendu, question);
     assert.ok(r.length < 420, `réponse trop longue pour « ${question} » (${r.length} caractères)`);
   }
+});
+
+test("la réponse courte d'une question fréquente ne sert pas à une AUTRE question qui lui ressemble", () => {
+  // Même tournure, autre sujet : c'est la rubrique concernée qui doit répondre
+  assert.match(fallbackAnswer("Le permis peut-il être payé en plusieurs fois ?"), /échelonnés/);
+  assert.doesNotMatch(fallbackAnswer("Le permis peut-il être payé en espèces ?"), /^(Le permis peut-il être payé avec le CPF|Oui \(sauf la conduite accompagnée)/);
+  assert.doesNotMatch(fallbackAnswer("Où réserver l'examen de conduite ?"), /^(Où réserver l'examen du code|Sur SGS ObjectifCode)/);
+  assert.match(fallbackAnswer("Où est l'agence de Belleville ?"), /Rosselli/, "les lieux de rendez-vous à Belleville");
+  assert.doesNotMatch(fallbackAnswer("Quelles sont vos heures ?"), /Minimum légal 20 h/);
+  assert.doesNotMatch(fallbackAnswer("Quand commence la leçon ?"), /^(Où commence la leçon|Sur le parking privé)/);
+  assert.doesNotMatch(fallbackAnswer("Combien coûte le permis moto ?"), /^(Combien coûte le permis \?|Permis B manuelle code \+ conduite)/);
+});
+
+test("une question sur l'heure d'ouverture reçoit les horaires, pas des questions fréquentes sans rapport", () => {
+  const r = fallbackAnswer("A quelle heure ouvre le bureau ?");
+  assert.match(r, /Mardi/);
+  assert.doesNotMatch(r, /Quelle formule choisir/);
+});
+
+test("la réponse courte ne répète ni la question ni le téléphone", () => {
+  const r = fallbackAnswer("Sur quelle voiture apprend-on ?");
+  assert.doesNotMatch(r, /^Sur quelle voiture/, "la question vient d'être posée : inutile de la recopier");
+  assert.equal(r.match(/04 74 62 38 62/g).length, 1, "le téléphone une seule fois");
+  // sans accent ni majuscule, comme on écrit sur un téléphone
+  assert.match(fallbackAnswer("ou commence la lecon"), /parking privé/);
+  assert.match(fallbackAnswer("a partir de quel age"), /15 ans/);
+});
+
+test("avant de répondre « je n'ai pas trouvé », une question fréquente voisine est proposée, avec son intitulé", () => {
+  const r = fallbackAnswer("Où s'inscrire ?");
+  assert.match(r, /^Comment s'inscrire \?\n/, "l'intitulé montre à quelle question on répond");
+  assert.match(r, /Pré-inscription en ligne/);
+  assert.match(fallbackAnswer("Quelle voiture ?"), /BMW Série 1/);
+  assert.match(fallbackAnswer("xyzzy plugh"), /Je n'ai pas trouvé/, "rien de voisin : on le dit");
 });
 
 test("une rubrique de niveau 3 hérite du titre de sa section", () => {

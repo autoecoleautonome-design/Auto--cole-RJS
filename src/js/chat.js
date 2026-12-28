@@ -68,6 +68,9 @@ export function initCopilote(root) {
     panel.hidden = !state;
     toggle.setAttribute("aria-expanded", String(state));
     if (state) (matchMedia("(hover: hover)").matches ? input : panel).focus();
+    // Une conversation gardée d'une page à l'autre se rouvre sur sa fin (remise en place une fois la fenêtre
+    // affichée : tant qu'elle est cachée, elle ne peut pas défiler)
+    if (state && !busy) log.scrollTop = log.scrollHeight;
   };
   toggle.addEventListener("click", () => open(panel.hidden));
   attendreLaBande(root);
