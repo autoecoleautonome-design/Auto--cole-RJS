@@ -34,6 +34,36 @@ test("réponses de secours sur les questions fréquentes (jamais une rubrique vi
   }
 });
 
+test("à une question de la liste des questions fréquentes, la réponse de secours rend cette question, pas toute la liste", () => {
+  const r = fallbackAnswer("Sur quelle voiture apprend-on ?");
+  assert.match(r, /BMW Série 1/, "la réponse parle de la voiture");
+  assert.match(r, /plusieurs voitures/);
+  assert.ok(r.length < 450, `réponse trop longue pour une question simple (${r.length} caractères)`);
+  assert.doesNotMatch(r, /Combien coûte le permis|Belleville|CAMCA/, "les autres questions de la liste ne sont pas récitées");
+  assert.match(r, /04 74 62 38 62/, "le téléphone reste proposé");
+  // Une question posée autrement : au plus deux réponses de la liste, jamais les douze
+  const r2 = fallbackAnswer("Avez-vous une boîte automatique ?");
+  assert.match(r2, /automatique/);
+  assert.ok(r2.length < 900, `réponse trop longue (${r2.length} caractères)`);
+  assert.doesNotMatch(r2, /Belleville|CAMCA|ObjectifCode/);
+});
+
+test("une question fréquente posée telle quelle reçoit sa réponse courte", () => {
+  const cas = [
+    ["Comment s'inscrire ?", /Pré-inscription en ligne/],
+    ["Où commence la leçon ?", /parking privé/],
+    ["Combien d'heures faut-il ?", /20 h/],
+    ["À partir de quel âge ?", /15 ans/],
+    ["Y a-t-il une agence à Belleville ?", /seconde agence/],
+  ];
+  for (const [question, attendu] of cas) {
+    const r = fallbackAnswer(question);
+    assert.doesNotMatch(r, /Je n'ai pas trouvé/, question);
+    assert.match(r, attendu, question);
+    assert.ok(r.length < 420, `réponse trop longue pour « ${question} » (${r.length} caractères)`);
+  }
+});
+
 test("une rubrique de niveau 3 hérite du titre de sa section", () => {
   const md = "## Horaires\n\n### Bureau\n- Mardi 10h\n\n## Autre\n- texte";
   const s = sections(md);

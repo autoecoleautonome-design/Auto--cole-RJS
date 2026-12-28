@@ -97,6 +97,8 @@ const mesurer = (VOITURE) => {
       return { titre: taille(titre), repere: mini(".hero__repere, .hero__repere b"), phrase: mini(".hero__accroche"), boutons: mini(".hero__actions a"),
         hauteurBoutons: mini(".hero__actions a", (a) => a.getBoundingClientRect().height), libelles: mini(".hero__fiche dt"), valeurs: mini(".hero__fiche dd") };
     })(),
+    // Le verre dépoli : le menu du haut et la fenêtre du Copilote floutent ce qui passe derrière eux
+    flous: [["le menu du haut", ".site-header"], ["la fenêtre du Copilote", ".copilote__panel"]].map(([nom, s]) => { const el = q(s); const st = el && getComputedStyle(el); return { nom, flou: st ? st.backdropFilter || st.webkitBackdropFilter || "none" : "absent" }; }),
     // Les fonds qui portent la couleur de la marque
     fonds: [["la bande d'informations", ".hero__fiche"], ["l'étiquette « Permis B »", ".hero__repere b"], ["le bouton principal", ".hero__actions .btn--red"]]
       .map(([nom, s]) => { const el = hero.querySelector(s); const st = el && getComputedStyle(el); return { nom, couleur: st ? st.backgroundColor : "absent", image: st ? st.backgroundImage : "" }; }),
@@ -401,6 +403,8 @@ function controler(m, nom, { policeAbsente = false, photoAbsente = false, texteA
   }
   // Chaque texte est au-dessus de tout, là où il s'affiche
   verifier(m.couverts.length === 0, `${nom} : un texte est recouvert par autre chose (${m.couverts.slice(0, 2).join(" ; ")})`);
+  // Le menu du haut et la fenêtre du Copilote sont en verre dépoli : sans ce flou, le titre et la bande se lisent au travers
+  for (const f of m.flous) verifier(/blur\(/.test(f.flou), `${nom} : ${f.nom} n'a pas son verre dépoli (flou d'arrière-plan : ${f.flou}) : la page se lit au travers`);
   // La couleur de la marque : le rouge #e30613, et rien d'autre, sur la bande, l'étiquette et le bouton principal
   for (const f of m.fonds) verifier(f.couleur === "rgb(227, 6, 19)" && f.image === "none", `${nom} : ${f.nom} n'est pas au rouge de la marque (${f.couleur}${f.image !== "none" ? ", " + f.image.slice(0, 30) : ""})`);
   // Tailles minimales des textes (les plus petites d'aujourd'hui : repère 14,4 px, phrase 16,8, boutons 15, libellés
