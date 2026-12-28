@@ -34,6 +34,8 @@ test("la photo est celle fournie par l'auto-école, non retouchée, et chargée 
   assert.match(img, /alt="[^"]*BMW Série 1[^"]*"/, "texte alternatif décrivant la photo");
   assert.match(img, /fetchpriority="high"/);
   assert.doesNotMatch(img, /loading="lazy"/);
+  // décodée avec le reste de la page : décodée à part (async), elle arrivait parfois près d'une seconde après le texte
+  assert.match(img, /decoding="sync"/, "la photo s'affiche en même temps que le texte, pas après");
 });
 
 test("les textes de la maquette sont dans la page, en HTML", () => {

@@ -73,9 +73,7 @@ a { color: var(--lien); text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--lien-sombre); outline-offset: 3px; border-radius: 6px; }
 
-/* overflow-wrap : un mot plus large que l'écran (petit téléphone, texte agrandi par le visiteur) se coupe
-   au lieu de faire défiler toute la page de côté. */
-h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; margin: 0 0 0.45em; overflow-wrap: break-word; }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; margin: 0 0 0.45em; }
 h1 { font-size: clamp(2.8rem, 7vw, 5.6rem); }
 h2 { font-size: clamp(2.2rem, 5vw, 3.8rem); }
 h3 { font-size: clamp(1.3rem, 2vw, 1.7rem); letter-spacing: -0.025em; }
@@ -222,7 +220,9 @@ li { margin-bottom: 0.35em; }
 @media (max-width: 520px) { .hero__actions .btn { flex: 1 1 auto; } }   /* téléphone : boutons sur toute la largeur */
 /* La bande d'informations : quatre repères, en rouge de la marque ; deux colonnes, puis quatre.
    La taille des valeurs suit la largeur de la bande : la plus longue (le téléphone, 5,33 fois sa
-   taille de caractère) tient toujours sur une ligne dans sa case. */
+   taille de caractère) tient sur une ligne dans sa case. Elle ne descend jamais sous la taille du texte
+   de base : si le visiteur a agrandi le texte dans son navigateur, la bande passe à moins de colonnes
+   (seuils en « em », qui suivent ce réglage) plutôt que de rapetisser ses valeurs. */
 .hero__fiche {
   --cases: 2; --marge-case: 0.8rem;
   position: relative; z-index: 1; display: grid; grid-template-columns: repeat(var(--cases), minmax(0, 1fr));
@@ -230,29 +230,41 @@ li { margin-bottom: 0.35em; }
   border-radius: var(--r-lg); background: var(--rouge); color: #fff;
 }
 .hero__fiche > div { min-width: 0; padding: 0.7rem var(--marge-case); }
-.hero__fiche > div:nth-child(even) { box-shadow: inset 1px 0 rgba(255, 255, 255, 0.3); }
-.hero__fiche dt { font: 600 0.8rem/1.2 var(--font); }
-.hero__fiche dd { margin: 0.2rem 0 0; font: 700 1.25rem/1.05 var(--font-geant); letter-spacing: 0.005em; }
+.hero__fiche dt { font: 600 0.8rem/1.2 var(--font); overflow-wrap: anywhere; }
+.hero__fiche dd { margin: 0.4rem 0 0; font: 700 1.25rem/1.05 var(--font-geant); letter-spacing: 0.005em; }
 @supports (width: 1cqw) {
-  .hero__fiche { container-type: inline-size; --marge-case: clamp(0.7rem, 2.2cqw, 1.7rem); }
-  .hero__fiche dd { font-size: min(2rem, (100cqw / var(--cases) - 2 * var(--marge-case)) / 5.5); }
+  .hero__fiche { container-type: inline-size; --marge-case: clamp(0.55rem, 2.2cqw, 1.7rem); }
+  .hero__fiche dd { font-size: clamp(1rem, (100cqw / var(--cases) - 2 * var(--marge-case)) / 5.5, 2rem); }
 }
 /* Dans la bande, « Permis B » et le téléphone sont des liens : un trait fin le montre. */
 .hero__fiche a { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; text-decoration-color: rgba(255, 255, 255, 0.6); }
 .hero__fiche a:hover { text-decoration-color: #fff; }
-.hero__fiche a:focus-visible, .hero__actions .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.hero__actions .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.hero__fiche a:focus-visible { outline: 3px solid #fff; outline-offset: 0; }   /* sans écart : l'anneau ne barre pas le libellé au-dessus */
 /* Le bouton du Copilote reste fixé en bas à droite de l'écran pendant qu'on fait défiler : il ne doit
-   jamais pouvoir cacher un texte de la bande.
-   Téléphone (petit bouton rond : 34 px + 1 rem, à 20 px du bord) : la bande garde toute sa largeur,
-   mais ses cases s'arrêtent avant le couloir où il passe. */
-@media (max-width: 520px) { .hero__fiche { padding-right: calc(56px + 1rem - var(--gutter)); } }
-/* Au-delà de 520 px, le bouton affiche son texte « Une question ? » : la bande s'arrête avant lui.
-   12,75 rem = la largeur de ce bouton avec son texte (174 px environ), ses 20 px de marge et 10 px d'air :
-   à revoir si le texte du bouton change. (520.01 px et non 521 : aucune largeur ne tombe entre les deux cas.) */
-@media (min-width: 520.01px) {
+   jamais pouvoir cacher un texte de la bande. Il a deux formes (voir .copilote__label) : rond jusqu'à
+   32,5 em de large, avec son texte « Une question ? » au-delà. Les seuils sont en « em » : 1 em = la taille
+   de texte que le visiteur a choisie dans son navigateur (16 px d'ordinaire : 32,5 em = 520 px). S'il a
+   agrandi le texte, les seuils reculent d'autant et la bande passe à moins de colonnes, plutôt que de
+   rapetisser ses valeurs.
+   Bouton rond (34 px + 1 rem, à 20 px du bord) : la bande garde toute sa largeur, mais ses cases
+   s'arrêtent avant le couloir où il passe. */
+@media (max-width: 32.5em) { .hero__fiche { padding-right: calc(56px + 1rem - var(--gutter)); } }
+/* Bouton avec son texte (l'exact contraire de la condition ci-dessus : aucune largeur ne reçoit les deux
+   règles, ni aucune des deux) : la bande s'arrête avant lui. 12,75 rem = la largeur de ce bouton avec son
+   texte (174 px environ), ses 20 px de marge et 10 px d'air : à revoir si le texte du bouton change. */
+@media not all and (max-width: 32.5em) {
   .hero__fiche { --cote: max(var(--gutter), (100% - var(--maxw)) / 2); width: min(var(--maxw), 100% - 2 * var(--gutter), 100% - var(--cote) - 12.75rem); margin-inline: var(--cote) auto; }
 }
-@media (min-width: 760px) {
+/* Les colonnes : une seule sur une fenêtre très étroite (moins de 312 px, ou un téléphone dont le texte
+   est agrandi), quatre à partir de 47,5 em (760 px), deux entre les deux. Un trait à gauche de chaque case
+   qui n'est pas la première de sa rangée. */
+.hero__fiche > div:nth-child(even) { box-shadow: inset 1px 0 rgba(255, 255, 255, 0.3); }
+@media (max-width: 19.5em) {
+  .hero__fiche { --cases: 1; }
+  .hero__fiche > div:nth-child(even) { box-shadow: none; }
+}
+@media (min-width: 47.5em) {
   .hero__fiche { --cases: 4; padding: 0.35rem 0; }
   .hero__fiche > div { padding-block: 0.85rem; }
   .hero__fiche > div + div { box-shadow: inset 1px 0 rgba(255, 255, 255, 0.3); }
@@ -266,7 +278,7 @@ li { margin-bottom: 0.35em; }
       --ecart: 24px;                          /* entre le texte et le pare-chocs avant */
       /* Trois hauteurs que le calcul doit connaître d'avance (un peu majorées, par sûreté) : la bande
          d'informations sur une rangée, le repère « Permis B », un bouton. */
-      --h-bande: 5.7rem; --h-repere: 1.75rem; --h-bouton: 2.8rem;
+      --h-bande: 5.9rem; --h-repere: 1.75rem; --h-bouton: 2.9rem;
       --bande: calc(var(--h-bande) + var(--marge-bande));   /* la bande et sa marge */
       --reflet: clamp(12px, 8vh, 96px);
       --toit: clamp(16px, 5vh, 72px);         /* ciel gardé au-dessus du toit */
@@ -644,7 +656,10 @@ li { margin-bottom: 0.35em; }
   border-radius: var(--r-xl); padding: clamp(40px, 7vw, 96px) clamp(28px, 6vw, 80px); color: #fff;
   background: radial-gradient(80% 120% at 100% 0%, #ff4b55 0%, transparent 55%), radial-gradient(70% 120% at 0% 100%, #7a0b17 0%, transparent 60%), #0b0b0d;
 }
-.cta-band h2 { max-width: 16ch; min-width: 0; margin: 0; }   /* min-width : le titre peut rétrécir, son mot le plus long se coupe au besoin */
+/* min-width et overflow-wrap : sur un petit téléphone dont le visiteur a agrandi le texte, ce titre peut
+   rétrécir et couper son mot le plus long, au lieu de faire défiler toute la page de côté. (Pas de règle
+   générale pour tous les titres : elle couperait des mots dans les cartes étroites.) */
+.cta-band h2 { max-width: 16ch; min-width: 0; margin: 0; overflow-wrap: break-word; }
 .cta-band__inner { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 2rem; }
 
 /* --- Pied de page (sobre, façon Apple) ---------------------------------- */
@@ -702,16 +717,17 @@ li { margin-bottom: 0.35em; }
 .copilote__form input:focus { outline: 2px solid var(--lien); }
 .copilote__form .btn { padding: 0.7rem 1.1rem; }
 .copilote__legal { margin: 0; padding: 0 1.1rem 0.9rem; font-size: 0.68rem; color: var(--gris); }
-@media (max-width: 520px) { .copilote__label { display: none; } .copilote__fab { padding: 0.5rem; } }
-/* Téléphone, page d'accueil : le bouton rond resterait posé sur la voiture de la photo. Il attend donc en
-   retrait, et apparaît dès que la bande d'informations est montée à sa hauteur (chat.js lui donne alors
-   la classe est-degage) ; une fois ouvert, il reste là. Sans :has(), le navigateur ignore cette règle :
-   le bouton est simplement toujours visible. */
-@media (max-width: 520px) {
-  body:has(.hero__fiche) .copilote:not(.est-degage) .copilote__fab:not([aria-expanded="true"]) { opacity: 0; visibility: hidden; transform: translateY(10px); }
-  .copilote__fab { transition: transform 0.25s var(--ease), opacity 0.25s, visibility 0.25s; }
-}
-@media (max-width: 520px) and (prefers-reduced-motion: reduce) { .copilote__fab { transition: none; } }
+/* Fenêtre étroite : bouton rond, sans son texte. Le seuil (32,5 em = 520 px avec le texte à sa taille
+   ordinaire) est le même que celui de la bande d'informations de l'accueil (.hero__fiche) : les changer ensemble. */
+@media (max-width: 32.5em) { .copilote__label { display: none; } .copilote__fab { padding: 0.5rem; } }
+/* Page d'accueil : le bouton du Copilote, fixé en bas à droite de l'écran, se poserait sur la voiture de la
+   photo (téléphone, tablette tenue debout, petit écran couché). Il attend donc en retrait et apparaît dès
+   que la bande d'informations est montée à sa hauteur : chat.js lui donne alors la classe est-degage. Sur
+   un écran d'ordinateur, c'est le cas dès l'arrivée. Ouvert, ou tant qu'il porte le repère de saisie du
+   clavier, il reste visible. Sans :has(), le navigateur ignore ces règles : le bouton est toujours là. */
+body:has(.hero__fiche) .copilote:not(.est-degage) .copilote__fab:not([aria-expanded="true"]):not(:focus-visible) { opacity: 0; visibility: hidden; transform: translateY(10px); }
+body:has(.hero__fiche) .copilote__fab { transition: transform 0.25s var(--ease), opacity 0.25s, visibility 0.25s; }
+@media (prefers-reduced-motion: reduce) { body:has(.hero__fiche) .copilote__fab { transition: none; } }
 
 /* --- Divers ------------------------------------------------------------- */
 .prose { max-width: 760px; }

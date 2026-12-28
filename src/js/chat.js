@@ -18,18 +18,34 @@ async function localAnswer(question) {
 const MAX_TURNS = 12;
 
 /**
- * Page d'accueil, sur téléphone : le bouton rond, fixé en bas à droite de l'écran, se poserait sur la
- * voiture de la photo. Il reste donc en retrait (voir le style) tant que la bande d'informations n'est
- * pas montée à sa hauteur ; ensuite, et plus bas dans la page, il est là.
+ * Page d'accueil : le bouton, fixé en bas à droite de l'écran, se poserait sur la voiture de la photo. Il
+ * reste donc en retrait (voir le style) tant que la bande d'informations n'est pas montée à sa hauteur ;
+ * ensuite, et plus bas dans la page, il est là.
+ * L'état est recalculé d'après la position de la bande à chaque défilement ou changement de taille (et
+ * non « quand la bande franchit une ligne ») : après un saut direct dans la page, il reste juste.
  */
 function attendreLaBande(root) {
   const bande = document.querySelector(".hero__fiche");
-  if (!bande) return;
-  const degager = (oui) => root.classList.toggle("est-degage", oui);
-  if (!("IntersectionObserver" in window)) return degager(true);
-  // La hauteur d'écran que le bouton occupe en bas, plus un peu d'air
-  const couloir = Math.round(innerHeight - root.getBoundingClientRect().top) + 8;
-  new IntersectionObserver(([e]) => degager(e.isIntersecting || e.boundingClientRect.top < 0), { rootMargin: `0px 0px -${couloir}px 0px` }).observe(bande);
+  const bouton = root.querySelector(".copilote__fab");
+  if (!bande || !bouton) return;
+  let prevu = false;
+  const mesurer = () => {
+    prevu = false;
+    // La hauteur d'écran que le bouton occupe en bas (sa marge et lui-même), plus un peu d'air
+    const couloir = innerHeight - root.getBoundingClientRect().bottom + bouton.offsetHeight + 8;
+    root.classList.toggle("est-degage", bande.getBoundingClientRect().top < innerHeight - couloir);
+  };
+  const demander = () => {
+    if (prevu) return;
+    prevu = true;
+    requestAnimationFrame(mesurer);
+  };
+  addEventListener("scroll", demander, { passive: true });
+  addEventListener("resize", demander);
+  addEventListener("load", demander);
+  // La bande change aussi de place quand le haut de page change de hauteur (police du titre arrivée, etc.)
+  if ("ResizeObserver" in window) new ResizeObserver(demander).observe(bande.parentElement);
+  mesurer();
 }
 
 export function initCopilote(root) {
