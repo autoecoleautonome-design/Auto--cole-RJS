@@ -61,15 +61,21 @@ export function initCopilote(root) {
 
   history.forEach((m) => bubble(m.role === "user" ? "user" : "bot", m.content));
 
+  // À l'ouverture, le champ de saisie est prêt sur ordinateur. Sur écran tactile, y entrer ferait sortir le
+  // clavier du téléphone, qui cache la moitié de l'écran avant même qu'on ait lu : le repère va sur la fenêtre.
+  panel.tabIndex = -1;
   const open = (state) => {
     panel.hidden = !state;
     toggle.setAttribute("aria-expanded", String(state));
-    if (state) input.focus();
+    if (state) (matchMedia("(hover: hover)").matches ? input : panel).focus();
   };
   toggle.addEventListener("click", () => open(panel.hidden));
   attendreLaBande(root);
-  close.addEventListener("click", () => { open(false); toggle.focus(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { open(false); toggle.focus(); } });
+  // À la fermeture, le repère revient sur le bouton AVANT que la fenêtre se replie : en haut de l'accueil, le
+  // bouton se cache dès qu'il n'est plus « ouvert », et un bouton caché ne peut plus recevoir le repère.
+  const fermer = () => { toggle.focus(); open(false); };
+  close.addEventListener("click", fermer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) fermer(); });
   document.querySelectorAll("[data-open-copilote]").forEach((b) =>
     b.addEventListener("click", (e) => { e.preventDefault(); open(true); }),
   );
@@ -89,7 +95,7 @@ export function initCopilote(root) {
     busy = true;
     input.value = "";
     chips.hidden = true;
-    bubble("user", question);
+    const demande = bubble("user", question);
     history.push({ role: "user", content: question });
     const out = bubble("bot", "");
     out.classList.add("msg--typing");
@@ -130,6 +136,8 @@ export function initCopilote(root) {
         if (text) throw new Error("réponse partielle");
         text = await localAnswer(question);
         out.textContent = text;
+        // La réponse arrive d'un bloc : on montre la question et le début de sa réponse, pas la fin
+        log.scrollTop = demande.offsetTop - log.offsetTop - 8;
         history.push({ role: "assistant", content: text });
         save();
       } catch {

@@ -229,7 +229,9 @@ li { margin-bottom: 0.35em; }
   width: min(100% - 2 * var(--gutter), var(--maxw)); margin: 0 auto var(--marge-bande); padding: 0.3rem 0;
   border-radius: var(--r-lg); background: var(--rouge); color: #fff;
 }
-.hero__fiche > div { min-width: 0; padding: 0.7rem var(--marge-case); }
+/* Libellé en haut de la case, valeur en bas : si un libellé voisin passe sur deux lignes, les valeurs d'une
+   même rangée restent alignées. */
+.hero__fiche > div { min-width: 0; padding: 0.7rem var(--marge-case); display: flex; flex-direction: column; justify-content: space-between; }
 .hero__fiche dt { font: 600 0.8rem/1.2 var(--font); overflow-wrap: anywhere; }
 .hero__fiche dd { margin: 0.4rem 0 0; font: 700 1.25rem/1.05 var(--font-geant); letter-spacing: 0.005em; }
 @supports (width: 1cqw) {
@@ -386,16 +388,24 @@ li { margin-bottom: 0.35em; }
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .titre-geant__ligne--rouge {
     color: transparent;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 1500' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q50 0 100 30T200 30V1500H0Z' fill='%23e30613'/%3E%3C/svg%3E"), linear-gradient(#f5f5f7, #f5f5f7);
-    background-repeat: repeat-x, no-repeat;
-    background-size: 1.6em 6em, 100% 100%;
-    background-position: 0 -0.4em, 0 0;
+    /* Deux couches dans les lettres : le dessin de la vague rouge, répété côte à côte, et dessous une couleur
+       unie. Dessous, c'est le rouge : à la jonction de deux répétitions, certains navigateurs (Safari) laissent
+       voir la couche du dessous, qui traçait de fins traits clairs dans le mot. Elle n'est claire que pendant
+       la montée (titre-fond), le temps que la vague recouvre les lettres. */
+    background-color: var(--rouge);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 1500' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q50 0 100 30T200 30V1500H0Z' fill='%23e30613'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-size: 1.6em 6em;
+    background-position: 0 -0.4em;
     -webkit-background-clip: text; background-clip: text;
-    animation: titre-monte 1.7s cubic-bezier(0.5, 0, 0.2, 1) 0.35s both, titre-vague 2.1s linear 0.35s both;
+    animation: titre-monte 1.7s cubic-bezier(0.5, 0, 0.2, 1) 0.35s both, titre-vague 2.1s linear 0.35s both, titre-fond 2.05s step-end both;
   }
 }
-@keyframes titre-monte { from { background-position-y: calc(100% + 6em), 0; } to { background-position-y: -0.4em, 0; } }
-@keyframes titre-vague { from { background-position-x: 0, 0; } to { background-position-x: -3.2em, 0; } }
+@keyframes titre-monte { from { background-position-y: calc(100% + 6em); } to { background-position-y: -0.4em; } }
+@keyframes titre-vague { from { background-position-x: 0; } to { background-position-x: -3.2em; } }
+/* La couleur sous la vague : claire (les lettres pas encore remplies) jusqu'à la fin de la montée (0,35 s
+   d'attente + 1,7 s), puis rouge d'un coup, une fois les lettres entièrement recouvertes. */
+@keyframes titre-fond { from { background-color: #f5f5f7; } to { background-color: var(--rouge); } }
 @media (prefers-reduced-motion: reduce) { .titre-geant__ligne--rouge { animation: none; } }
 /* À l'impression, les fonds ne sont pas imprimés : le rouge des titres redevient
    une simple couleur de texte, sinon le mot disparaît de la feuille. */
@@ -640,8 +650,10 @@ li { margin-bottom: 0.35em; }
 
 /* --- Contact ------------------------------------------------------------ */
 .map { height: 440px; border-radius: var(--r-xl); overflow: hidden; background: var(--brume); z-index: 0; }
-.form { display: grid; gap: 1rem; }
-.form label { font-weight: 600; font-size: 0.9rem; display: grid; gap: 0.4rem; }
+/* minmax(0, 1fr) : les champs se plient à la largeur disponible (sinon, texte agrandi sur téléphone, leur largeur
+   naturelle pousse toute la page de côté). */
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.form label { font-weight: 600; font-size: 0.9rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 .form input, .form textarea, .form select {
   font: 400 1rem var(--font); padding: 0.95rem 1.1rem; border-radius: var(--r-md); border: 1px solid #d2d2d7; background: var(--blanc); color: var(--encre);
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -681,7 +693,10 @@ li { margin-bottom: 0.35em; }
 @media (max-width: 560px) { .site-footer__grid { grid-template-columns: 1fr; } }
 
 /* --- Le Copilote (assistant IA) ---------------------------------------- */
-.copilote { position: fixed; right: 20px; bottom: 20px; z-index: 120; }
+/* Le bloc lui-même laisse passer les clics (son bouton peut être caché : sa place ne doit rien arrêter) ;
+   seuls le bouton et la fenêtre y répondent. */
+.copilote { position: fixed; right: 20px; bottom: 20px; z-index: 120; pointer-events: none; }
+.copilote__fab, .copilote__panel { pointer-events: auto; }
 .copilote__fab {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 1.15rem 0.5rem 0.5rem; border-radius: 999px; border: 0; cursor: pointer;
   background: rgba(22, 22, 23, 0.82); backdrop-filter: blur(20px); color: #fff; font: 600 0.9rem var(--font);
@@ -698,6 +713,11 @@ li { margin-bottom: 0.35em; }
   border-radius: 24px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
   display: flex; flex-direction: column; overflow: hidden; transform-origin: bottom right; animation: pop 0.3s var(--ease);
 }
+/* Sur téléphone, 100vh vaut la hauteur de l'écran barres du navigateur rentrées : barres sorties, la fenêtre
+   dépassait en haut (titre et croix coupés). 100dvh suit la hauteur réellement visible. */
+@supports (height: 100dvh) { .copilote__panel { height: min(620px, calc(100dvh - 120px)); } }
+/* Sur écran tactile, c'est la fenêtre elle-même qui reçoit le repère à l'ouverture (voir chat.js) : pas d'anneau autour d'elle. */
+.copilote__panel:focus { outline: none; }
 @keyframes pop { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: none; } }
 .copilote__head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.2rem; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
 .copilote__head strong { font: 700 1.15rem var(--font-display); letter-spacing: -0.02em; display: block; }
@@ -713,7 +733,8 @@ li { margin-bottom: 0.35em; }
 .copilote__chips button { flex: none; font: 500 0.8rem var(--font); border: 0; background: rgba(0, 0, 0, 0.06); color: var(--encre); border-radius: 999px; padding: 0.5rem 0.9rem; cursor: pointer; }
 .copilote__chips button:hover { background: rgba(0, 0, 0, 0.1); }
 .copilote__form { display: flex; gap: 0.5rem; padding: 0.8rem 1.1rem; border-top: 1px solid rgba(0, 0, 0, 0.06); }
-.copilote__form input { flex: 1; min-width: 0; font: 400 0.95rem var(--font); border: 0; border-radius: 999px; padding: 0.7rem 1rem; background: rgba(0, 0, 0, 0.06); }
+/* 1rem (16 px) au moins : en dessous, Safari sur iPhone agrandit toute la page dès qu'on entre dans le champ. */
+.copilote__form input { flex: 1; min-width: 0; font: 400 1rem var(--font); border: 0; border-radius: 999px; padding: 0.7rem 1rem; background: rgba(0, 0, 0, 0.06); }
 .copilote__form input:focus { outline: 2px solid var(--lien); }
 .copilote__form .btn { padding: 0.7rem 1.1rem; }
 .copilote__legal { margin: 0; padding: 0 1.1rem 0.9rem; font-size: 0.68rem; color: var(--gris); }
