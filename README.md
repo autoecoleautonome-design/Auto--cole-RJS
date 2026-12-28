@@ -26,8 +26,10 @@ automatisent une partie du travail de l'agence.
   script. La mise en page (`src/css/main.css`, bloc `.hero`) calcule la taille de la photo et du titre pour que, sur
   ordinateur, tout tienne dans le premier écran (dès 510 px de haut) sans que le texte passe sur la voiture. Le bouton
   du Copilote, fixé en bas à droite de l'écran, ne cache jamais le téléphone ni la voiture : sur ordinateur la bande
-  s'arrête avant lui ; sur téléphone les textes de la bande lui laissent un couloir, et il n'apparaît qu'une fois la
-  voiture dégagée (`src/js/chat.js`).
+  s'arrête avant lui ; sur téléphone les textes de la bande lui laissent un couloir. Sur téléphone, tablette tenue
+  debout et petit écran couché, où il se poserait sur la voiture, il n'apparaît qu'une fois la bande montée à sa
+  hauteur (`src/js/chat.js`). Si le visiteur a agrandi le texte dans son navigateur, la bande passe à deux colonnes
+  ou une seule plutôt que de rapetisser ses valeurs.
 - **Pages intérieures : le même titre géant.** Chaque page (permis & tarifs, code, financements, inscription, planning,
   label, avis, contact, informations légales, page introuvable) ouvre sur son titre en très grandes capitales, découpé en
   deux ou trois lignes ; la dernière est rouge et se remplit comme un liquide au chargement. La taille, et l'espace entre
@@ -183,10 +185,14 @@ npm run build
 ```
 
 Le haut de l'accueil se contrôle dans un vrai navigateur : une quarantaine de tailles d'écran (rien ne déborde, la
-voiture est entière et se voit comme dans le fichier de la photo, aucun texte ne passe dessus, aucun bloc n'empiète sur
-un autre, la bande ne cache pas les roues, tout tient dans le premier écran sur ordinateur), puis les cas difficiles :
+voiture est entière, assez grande, et se voit comme dans le fichier de la photo, aucun texte ne passe dessus ni sur un
+autre texte, aucun bloc n'empiète sur un autre, la bande ne cache pas les roues, tout tient dans le premier écran sur
+ordinateur, le titre est géant, les textes ont une taille lisible, la bande et les boutons sont au rouge de la
+marque), puis les cas difficiles :
 police ou photo absente, zoom à 400 %, animations réduites, impression, sans JavaScript, barre de défilement classique,
-texte agrandi à 150 %, contraste réel des textes sur la photo, bouton du Copilote pendant le défilement sur téléphone.
+texte agrandi à 150 % et 200 % (le vrai réglage du navigateur), contraste réel des textes sur la photo, bouton du
+Copilote pendant le défilement (téléphone, tablette, saut direct dans la page, clavier), poids de la page, et sur
+toute la page d'accueil : aucun titre coupé au milieu d'un mot.
 À relancer après toute retouche du haut de page ; il faut Playwright, présent dans les sessions Claude :
 
 ```bash
@@ -196,6 +202,22 @@ npx vite preview --port 4173
 ```bash
 node outils/verifier-accueil.cjs
 ```
+
+Ce contrôle tourne dans le moteur de Chrome. Le même haut de page se contrôle aussi dans **WebKit, le moteur de Safari**
+(celui des iPhone, des iPad et des Mac), avec les mêmes règles : tailles d'écran du téléphone à l'ordinateur, voiture
+visible comme dans le fichier, contraste réel des textes (le halo du titre), bouton du Copilote pendant le défilement.
+Il faut d'abord installer WebKit (une fois par session) :
+
+```bash
+apt-get install -y webkit2gtk-driver xvfb
+```
+
+```bash
+node outils/verifier-webkit.cjs
+```
+
+C'est le WebKit de Linux, très proche de celui d'Apple sans être Safari lui-même : après une grosse retouche, un coup
+d'œil sur un vrai iPhone reste utile.
 
 Même principe pour le titre géant des dix pages intérieures (15 tailles d'écran par page, les mêmes cas difficiles, les
 lignes qui ne doivent pas se toucher, l'impression) :

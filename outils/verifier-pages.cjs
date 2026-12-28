@@ -133,7 +133,7 @@ async function ecartsEntreRangees(page) {
   await page.addStyleTag({
     content:
       ".titre-geant__ligne{animation:none!important;background:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important}" +
-      ".page-hero .container>:not(h1),.site-header,.copilote{visibility:hidden!important}" +
+      ".page-hero .container>:not(h1),.site-header{visibility:hidden!important}.copilote{display:none!important}" +
       "html,body{background:#000!important}",
   });
   const plan = await page.evaluate(() => {

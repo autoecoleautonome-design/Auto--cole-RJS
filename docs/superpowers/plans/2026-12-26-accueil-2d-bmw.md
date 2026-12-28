@@ -62,7 +62,7 @@ La maquette de référence (`index.html`, `style.css` du dossier) n'est pas copi
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero__scene">
     <div class="hero__decor">
-      <img class="hero__photo" src="/images/site/hero-bmw.webp" width="1586" height="992" alt="BMW Série 1 noire aux couleurs de l'auto-école Autonome, au crépuscule" fetchpriority="high" decoding="async" />
+      <img class="hero__photo" src="/images/site/hero-bmw.webp" width="1586" height="992" alt="BMW Série 1 noire aux couleurs de l'auto-école Autonome, au crépuscule" fetchpriority="high" decoding="sync" />
     </div>
     <div class="hero__texte">
       <p class="hero__repere"><b>Permis B</b> Auto-école Autonome</p>
